@@ -1,0 +1,4 @@
+id = "54"
+title = "Claude stays a GitHub App through updates"
+kind = "fix"
+scope = ["policy/**", "docs/**", "tests/integration/test_policy_scripts.py"]

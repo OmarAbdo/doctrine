@@ -5,6 +5,8 @@
 
 $BotLogin = "OmarAbdosBot"
 $BotEmail = "345973053+OmarAbdosBot@users.noreply.github.com"
+# Written by `github_app_bot.py setup`. The full path, because updates run as SYSTEM (decision D22).
+$AppIdentity = "C:\Users\Omar\.config\github-app-bot\claude-env.json"
 $KeepReleases = 3
 
 function Invoke-Native([string]$Step, [scriptblock]$Command) {
@@ -16,9 +18,11 @@ function Invoke-Native([string]$Step, [scriptblock]$Command) {
     if ($LASTEXITCODE -ne 0) { throw "$Step failed (exit code $LASTEXITCODE)" }
 }
 
-function Get-BotEnvironment([string]$Token) {
+function Get-BotEnvironment([string]$Token, [string]$Identity = $AppIdentity) {
     # Claude's gh and git act as the bot: GH_TOKEN for gh, gh as git's only GitHub credential
-    # helper, and the bot as author and committer. Omar's own terminals keep his account.
+    # helper, and the bot as author and committer. Omar's own terminals keep his account. The
+    # GitHub App's identity comes first: it has no fixed token, so none is stored to find.
+    if (Test-Path $Identity) { return (Get-Content -Raw $Identity) }
     if (-not $Token) { return "{}" }
     $environment = [ordered]@{
         GH_TOKEN = $Token
@@ -38,9 +42,9 @@ function Get-StoredToken([string]$Settings) {
     return ""
 }
 
-function New-SettingsText([string]$Template, [string]$Python, [string]$Token) {
+function New-SettingsText([string]$Template, [string]$Python, [string]$Token, [string]$Identity = $AppIdentity) {
     $filled = $Template.Replace("{{python}}", $Python.Replace("\", "/"))
-    $filled = $filled.Replace('"env": {}', '"env": ' + (Get-BotEnvironment $Token))
+    $filled = $filled.Replace('"env": {}', '"env": ' + (Get-BotEnvironment $Token $Identity))
     $null = $filled | ConvertFrom-Json
     return $filled
 }
@@ -179,4 +183,4 @@ function Update-Doctrine {
     Write-LastCheck $HomeDir $head "installed"
 }
 
-Export-ModuleMember -Function * -Variable BotLogin, BotEmail
+Export-ModuleMember -Function * -Variable BotLogin, BotEmail, AppIdentity

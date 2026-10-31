@@ -51,16 +51,19 @@ beyond 3 are removed.
 **A running session** keeps the release it started with. New sessions get the new one.
 **How to see it worked:** the last line of `update.log`, or `last-check.json`.
 
-## The bot's identity
+## Claude's identity
 
-**What:** `managed-settings.json` `env` holds `GH_TOKEN` (the bot's token), a git credential helper
-(`!gh auth git-credential`) and the bot as git author and committer
-(`OmarAbdosBot <345973053+OmarAbdosBot@users.noreply.github.com>`). Every `git push` and `gh`
-call in a session acts as the bot.
-**Never** print, copy or commit the token. Reading credentials is refused by the `credentials`
-rule.
-**To change the token:** create a new classic token on the bot account (scope `repo`), then run
-the installer again with `-BotToken`.
+**What:** a private GitHub App under `OmarAbdo`, not an account (decision D22).
+`D:\1 Software\Small tools\github-app-bot` sets it up. `managed-settings.json` `env` points
+`GH_CONFIG_DIR` at a token file that a scheduled task renews every 20 minutes, keeps the git
+credential helper (`!gh auth git-credential`), and names the App as git author and committer.
+Every `git push` and `gh` call in a session acts as the App.
+**Never** print, copy or commit the token or `app.pem`. Reading credentials is refused by the
+`credentials` rule.
+**Never** leave the token file empty or remove `GH_CONFIG_DIR` from the env: `gh` would quietly
+fall back to Omar's own login in the keyring. Updates keep it, from `claude-env.json`.
+**A new repository:** add it to the App under github.com/settings/installations.
+**Without an App:** the old route still works, `-BotToken` with a machine account's classic token.
 
 ## Repairs
 
@@ -73,4 +76,4 @@ the installer again with `-BotToken`.
 | PC slow, hundreds of `git.exe fsmonitor--daemon` processes | Git's fsmonitor (Git for Windows turns it on system-wide) | `git config --global core.fsmonitor false`, then end the daemons. Doctrine's own calls already turn it off |
 | Hooks seem not to run | VS Code or Claude Code started before the install | Restart them. `doctrine` on the PATH needs a new terminal |
 | A refusal that looks wrong | A bug in doctrine | Tell Omar, then fix it through an item in this repository. Never work around it |
-| GitHub calls fail with 401 | The bot's token expired or was revoked | New token, then the installer with `-BotToken` |
+| GitHub calls fail with 401 | The App's token lapsed, usually right after a long sleep | `python github_app_bot.py refresh`; `status` says what's wrong, `problems.log` what went wrong |

@@ -86,6 +86,8 @@ Register-UpdateTask
 foreach ($folder in $HomeDir, $ClaudeDir, (Split-Path $python)) {
     if (-not (Test-AdminOwned $folder)) { throw "$folder can be changed by ordinary accounts; doctrine isn't safe there." }
 }
-$identityLine = if (Get-StoredToken (Join-Path $ClaudeDir "managed-settings.json")) { $BotLogin } else { "Omar's own (no bot token)" }
+$identityLine = if (Test-Path $AppIdentity) { "the GitHub App" }
+    elseif (Get-StoredToken (Join-Path $ClaudeDir "managed-settings.json")) { $BotLogin }
+    else { "Omar's own (no bot token)" }
 Write-Output "GitHub identity for Claude: $identityLine"
 Write-Output "Doctrine $commit installed and keeps itself current. Restart VS Code and Claude Code."

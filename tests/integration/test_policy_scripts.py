@@ -30,10 +30,11 @@ def powershell(script: str) -> str:
     return finished.stdout.strip()
 
 
-def settings(token: str) -> dict[str, object]:
+def settings(token: str, identity: str = "no-such-file.json") -> dict[str, object]:
     script = (
         f"New-SettingsText -Template (Get-Content -Raw '{TEMPLATE}') "
-        f"-Python 'C:/Program Files/Doctrine/releases/abc/venv/Scripts/python.exe' -Token '{token}'"
+        f"-Python 'C:/Program Files/Doctrine/releases/abc/venv/Scripts/python.exe' "
+        f"-Token '{token}' -Identity '{identity}'"
     )
     parsed: dict[str, object] = json.loads(powershell(script))
     return parsed
@@ -60,6 +61,16 @@ def test_the_settings_point_every_hook_at_the_release_and_carry_the_bot() -> Non
 
 def test_without_a_token_claude_keeps_the_account_it_has() -> None:
     assert settings("")["env"] == {}
+
+
+def test_an_app_identity_outlives_an_update_and_beats_a_stored_token(tmp_path: Path) -> None:
+    """An update rewrites these settings. Left with an empty env, Claude's gh would fall back to
+    Omar's own login in the keyring, the one thing the App exists to prevent (D22)."""
+    identity = tmp_path / "claude-env.json"
+    expected = {"GH_CONFIG_DIR": "C:/Users/x/gh", "GIT_AUTHOR_NAME": "dev-agent[bot]"}
+    identity.write_text(json.dumps(expected), encoding="utf-8")
+    assert settings("ghp_of_a_suspended_bot", str(identity))["env"] == expected
+    assert settings("", str(identity))["env"] == expected
 
 
 def test_an_update_keeps_the_token_the_last_install_stored(tmp_path: Path) -> None:
