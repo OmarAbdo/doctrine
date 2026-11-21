@@ -37,6 +37,17 @@ banned.
 **Who may change it:** a project may tighten any limit in its `doctrine.toml` `[limits]` for free.
 Loosening one, in a project or in this table, waits for Omar's approval.
 
+**Exceptions:** a project may lift one ban in named files, in `doctrine.toml`:
+
+```toml
+[allow]
+broad_catch = ["src/doctrine/adapters/claude/hooks.py"]
+```
+
+Each new entry waits for Omar's approval (the goalposts gate). `doctrine check` and the edit review
+then ignore that ban in those files only. Only bans can be allowed, and never
+`suppression_comments`.
+
 ## How: the Python profile
 
 `doctrine check` runs, per service in `doctrine.toml`:
