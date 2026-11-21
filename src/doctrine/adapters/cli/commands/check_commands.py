@@ -46,8 +46,8 @@ def test_command(cwd: Path, paths: list[str]) -> int:
     project = load_project(cwd)
     targets = paths or sorted({service.tests for service in project.contract.services})
     result = runner_for(project).run("pytest", ["-q", "-p", "no:cacheprovider", *targets])
-    say(shorten(result.output))
     outcome = "green" if result.passed else "red"
     EvidenceLog(project.root).record("test", outcome, detail=" ".join(targets))
+    say(shorten(result.output))
     say(f"Recorded a {outcome} test run.")
     return 0 if result.passed else 1

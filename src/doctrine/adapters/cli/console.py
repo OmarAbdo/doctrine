@@ -2,18 +2,26 @@
 
 import sys
 from pathlib import Path
+from typing import TextIO
 
 from doctrine.adapters.storage.project_files import Project, find_root
 
 OUTPUT_LIMIT = 4000
 
 
+def write_line(stream: TextIO, text: str) -> None:
+    """A character the console can't encode becomes "?" instead of crashing the command."""
+    encoding = stream.encoding or "utf-8"
+    line = text.rstrip() + "\n"
+    stream.write(line.encode(encoding, "replace").decode(encoding))
+
+
 def say(text: str) -> None:
-    sys.stdout.write(text.rstrip() + "\n")
+    write_line(sys.stdout, text)
 
 
 def complain(text: str) -> None:
-    sys.stderr.write(text.rstrip() + "\n")
+    write_line(sys.stderr, text)
 
 
 def shorten(text: str) -> str:
