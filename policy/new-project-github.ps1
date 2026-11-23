@@ -5,12 +5,13 @@
 #     powershell -ExecutionPolicy Bypass -File "D:\1 Software\Small tools\Doctrine\policy\new-project-github.ps1" -Name hunter
 #
 # It commits the template if nothing is committed yet, creates the public repository and pushes
-# main, allows squash merges only, adds the bot as a writer and accepts its invitation with the
-# bot's token from the admin settings, and protects main. Running it again changes nothing.
+# main, allows squash merges only, and protects main. Claude works as a GitHub App (decision D22),
+# so the new repository is added to the App by hand; only -Bot adds a machine account as a writer
+# and accepts its invitation with the token from the admin settings. Running it again changes nothing.
 param(
     [Parameter(Mandatory = $true)][string]$Name,
     [string]$Owner = "OmarAbdo",
-    [string]$Bot = "OmarAbdosBot",
+    [string]$Bot = "",
     [string]$Settings = "C:\Program Files\ClaudeCode\managed-settings.json"
 )
 $ErrorActionPreference = "Stop"
@@ -82,6 +83,7 @@ function Protect-Main {
 
 Publish-Main
 Set-MergeSettings
-Add-Bot
+if ($Bot) { Add-Bot }
 Protect-Main
-Write-Output "https://github.com/$Repository is public, main is protected (gates / gates, your approval), $Bot can push item branches."
+Write-Output "https://github.com/$Repository is public, main is protected (gates / gates, your approval)."
+Write-Output $(if ($Bot) { "$Bot can push item branches." } else { "Add it to the GitHub App so Claude can push: https://github.com/settings/installations" })

@@ -39,6 +39,7 @@ decision here, keeping the old one struck through below it.
 
 ## D4. A bot account does all of Claude's GitHub work
 
+- **Replaced by D22:** GitHub suspended the account on 2026-10-27.
 - **When, who:** 2026-10-21, Omar created `OmarAbdosBot`.
 - **What:** commits, pushes and pull requests are made as the bot, through a token in the admin
   settings' environment (`GH_TOKEN`, with a git credential helper). The bot is a write
@@ -205,3 +206,19 @@ decision here, keeping the old one struck through below it.
 - **Rejected:** `pip install -e .` into the environment (it would point mutants and red-first at
   the real project, not their copy); unhashed installs (a supply-chain hole doctrine closes for
   its own tools).
+
+## D22. Claude works as a GitHub App, not as a second account
+
+- **When, who:** 2026-10-31, Claude, for Omar's decision, after GitHub suspended `OmarAbdosBot` and
+  its replacement `EUVBOT` on 2026-10-27. This replaces D4's account.
+- **What:** a private GitHub App owned by `OmarAbdo`, with repository permissions only (no
+  `administration`, so branch protection stays out of its reach). Its pull requests come from
+  `<slug>[bot]`, so Omar's approval still counts. Tokens last an hour and a scheduled task renews
+  them.
+- **Why:** an account was the wrong shape. The terms allow one free machine account per person, and
+  GitHub's automated detection suspended about 192,000 accounts on 2026-10-27 alone, as "Fraud and
+  Scams" in its EU statements of reasons. A young, token-only account fits that profile, and a
+  second one lasted eight minutes. GitHub says Apps work "without needing to sign in a user or
+  create a service account".
+- **Rejected:** a third account (against the terms, and the same shape); working as Omar (it puts
+  his real account at risk, and he couldn't approve his own pull requests).
