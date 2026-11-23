@@ -1,0 +1,4 @@
+id = "60"
+title = "the hooks see every tool and review MCP writes"
+kind = "feature"
+scope = ["src/doctrine/adapters/claude/hooks.py", "src/doctrine/application/guard.py", "policy/managed-settings.template.json", "docs/enforcement.md"]

@@ -12,9 +12,10 @@ from typing import Any
 from doctrine.adapters.claude.edit_review import review_edit
 from doctrine.adapters.claude.situation import situation_for, status_for
 from doctrine.adapters.claude.stop_gate import stop_refusal
-from doctrine.adapters.storage.project_files import CONTRACT_FILE
+from doctrine.adapters.storage.project_files import CONTRACT_FILE, tool_table
 from doctrine.application.brief import session_brief
-from doctrine.application.guard import FILE_TOOLS, ToolEvent, decide_tool_use
+from doctrine.application.guard import ToolEvent, decide_tool_use
+from doctrine.domain.safety.tools import rule_for
 
 BLOCK_EXIT = 2
 
@@ -46,11 +47,18 @@ def pre_tool_use(event: dict[str, Any]) -> int:
     return 0 if decision.allowed else emit(denial(decision.reason))
 
 
+def changed_paths(event: dict[str, Any]) -> list[Path]:
+    """The files a call changed: the inputs its tool table entry names, for a tool judged as an
+    edit (Write, Edit, the filesystem server's writes)."""
+    rule = rule_for(tool_table(), str(event.get("tool_name", "")))
+    tool_input = event.get("tool_input") or {}
+    if rule is None or rule.judge != "edit":
+        return []
+    return [Path(str(tool_input[key])) for key in rule.paths if tool_input.get(key)]
+
+
 def post_tool_use(event: dict[str, Any]) -> int:
-    if event.get("tool_name") not in FILE_TOOLS:
-        return 0
-    path = Path(ToolEvent(event["tool_name"], event.get("tool_input") or {}).file_path)
-    problems = review_edit(path)
+    problems = [problem for path in changed_paths(event) for problem in review_edit(path)]
     if not problems:
         return 0
     header = "Doctrine found problems in the file you just changed; fix them now:"
