@@ -1,0 +1,4 @@
+id = "67"
+title = "one script mirrors Gitea's main to GitHub, fast-forward only"
+kind = "feature"
+scope = ["policy/mirror-main.ps1", "docs/machine.md"]
