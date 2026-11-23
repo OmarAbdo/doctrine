@@ -1,0 +1,4 @@
+id = "55"
+title = "doctrine test survives output its console can't encode"
+kind = "fix"
+scope = ["src/doctrine/adapters/cli/**"]
