@@ -1,5 +1,6 @@
 """The standard Python tools, configured from the rule table so no config file can drift from it."""
 
+import json
 from collections.abc import Iterator
 from dataclasses import dataclass
 
@@ -55,7 +56,17 @@ def ruff_settings(rules: RuleTable) -> Iterator[str]:
     }
     for key, value in settings.items():
         yield from ("--config", f"{key}={value}")
-    yield from ("--config", 'lint.per-file-ignores={"tests/**" = ["PLR2004", "FBT001", "ARG"]}')
+    yield from ("--config", f"lint.per-file-ignores={per_file_ignores(rules)}")
+
+
+def per_file_ignores(rules: RuleTable) -> str:
+    """Tests may use magic numbers and flags. Approved exceptions hold in the files they name."""
+    ignores: dict[str, list[str]] = {"tests/**": ["PLR2004", "FBT001", "ARG"]}
+    for ban, paths in rules.allowed.items():
+        for path in paths:
+            ignores.setdefault(path, []).extend(BAN_RUFF_RULES.get(ban, ()))
+    entries = (f"{json.dumps(path)} = {json.dumps(codes)}" for path, codes in ignores.items())
+    return "{" + ", ".join(entries) + "}"
 
 
 def ruff_check(rules: RuleTable, paths: list[str]) -> ToolCommand:

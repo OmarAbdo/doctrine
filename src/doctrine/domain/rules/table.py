@@ -1,10 +1,12 @@
 """The universal rule table: limits, bans and naming rules every language profile enforces."""
 
 from collections.abc import Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
 Bound = Literal["max", "min"]
+# Allowing a suppression comment would let every other rule be silenced from inside the code.
+NEVER_ALLOWED = frozenset({"suppression_comments"})
 
 
 class LooseningError(ValueError):
@@ -32,6 +34,7 @@ class RuleTable:
     bans: frozenset[str]
     allowed_short: frozenset[str]
     banned_words: frozenset[str]
+    allowed: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
     def limit(self, name: str) -> int:
         return self.limits[name].value
@@ -66,6 +69,15 @@ def tighten(table: RuleTable, overrides: Mapping[str, int]) -> RuleTable:
             raise LooseningError(f"limit {name} may only get stricter than {limits[name].value}")
         limits[name] = wanted
     return replace(table, limits=limits)
+
+
+def allow(table: RuleTable, exceptions: Mapping[str, tuple[str, ...]]) -> RuleTable:
+    """The table with a project's approved exceptions: a ban lifted in the files it names."""
+    refused = sorted(kind for kind in exceptions if kind not in table.bans - NEVER_ALLOWED)
+    if refused:
+        allowable = sorted(table.bans - NEVER_ALLOWED)
+        raise ValueError(f"[allow] may only name these bans {allowable}, not {refused}")
+    return replace(table, allowed=dict(exceptions))
 
 
 def loosenings(before: RuleTable, after: RuleTable) -> list[str]:

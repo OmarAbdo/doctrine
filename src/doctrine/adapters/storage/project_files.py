@@ -7,7 +7,7 @@ from pathlib import Path
 from doctrine.application.check import ServiceSources
 from doctrine.domain.governance.contract import Contract, Service, parse_contract
 from doctrine.domain.governance.work_item import WorkItem, parse_work_item
-from doctrine.domain.rules.table import RuleTable, parse_rule_table, tighten
+from doctrine.domain.rules.table import RuleTable, allow, parse_rule_table, tighten
 
 CONTRACT_FILE = "doctrine.toml"
 DOCTRINE_HOME = Path(__file__).resolve().parents[4]
@@ -42,7 +42,7 @@ class Project:
 
     @property
     def rules(self) -> RuleTable:
-        return tighten(base_rule_table(), self.contract.limits)
+        return allow(tighten(base_rule_table(), self.contract.limits), self.contract.exceptions)
 
     def work_item(self, item_id: str) -> WorkItem | None:
         matches = sorted((self.root / "work").glob(f"{item_id}-*.toml"))

@@ -1,0 +1,4 @@
+id = "56"
+title = "doctrine check honours an approved allow entry"
+kind = "fix"
+scope = ["src/doctrine/domain/rules/table.py", "src/doctrine/application/python_tools.py", "src/doctrine/adapters/storage/project_files.py", "docs/code-quality.md", "docs/working-in-a-project.md"]
