@@ -66,13 +66,13 @@ RULES = (
     (
         "forge-admin",
         re.compile(
+            # Merges stay allowed: Gitea's branch protection decides who may merge where, and
+            # claude merges into local/integration by Omar's decision (local-gitea, 2026-11-04).
             r"\bgitea(\.exe)?\s+(admin|dump|doctor|migrate|keys|generate)\b|"
-            r"\btea\s+(pr|pulls)\s+merge\b|"
-            r"/api/v1/(admin/|repos/\S+/(pulls/\d+/merge|branch_protections|collaborators|hooks"
-            r"|keys)\b)",
+            r"/api/v1/(admin/|repos/\S+/(branch_protections|collaborators|hooks|keys)\b)",
             re.IGNORECASE,
         ),
-        "merging, branch protection and Gitea's administration belong to Omar; open a pull request",
+        "branch protection, collaborators and Gitea's administration belong to Omar",
     ),
     (
         "credentials",

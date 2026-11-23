@@ -100,7 +100,7 @@ name = "mcp__unknown__anything"
 [[shell]]
 command = 'C:\Gitea\bin\gitea.exe admin user generate-access-token -u OmarAbdo'
 [[shell]]
-command = "tea pr merge 3"
+command = "curl -X PUT https://gitea.omar-hq.com/api/v1/repos/OmarAbdo/doctrine/collaborators/x"
 [[shell]]
 command = "curl -X DELETE https://gitea.omar-hq.com/api/v1/repos/OmarAbdo/doctrine/branch_protections/main"
 [[edit]]

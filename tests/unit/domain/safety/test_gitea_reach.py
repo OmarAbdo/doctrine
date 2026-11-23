@@ -20,9 +20,6 @@ def test_giteas_own_files_are_protected(path: str) -> None:
         "C:\\Gitea\\bin\\gitea.exe admin user generate-access-token -u OmarAbdo",
         "cd /c/Gitea && ./bin/gitea.exe admin user list --config custom/conf/app.ini",
         "gitea admin user change-password -u OmarAbdo -p x",
-        "tea pr merge 3",
-        "tea pulls merge 3",
-        f"curl -X POST {API}/repos/OmarAbdo/doctrine/pulls/3/merge",
         f"curl -X DELETE {API}/repos/OmarAbdo/doctrine/branch_protections/main",
         f"curl -X PUT {API}/repos/OmarAbdo/doctrine/collaborators/claude",
         f"curl {API}/admin/users",
@@ -39,7 +36,9 @@ def test_giteas_administration_is_refused(command: str) -> None:
         "git push gitea item/8-gitea",
         f"curl {API}/repos/OmarAbdo/doctrine/issues",
         "tea issues list",
+        "tea pulls merge --style rebase 3",
+        f"curl -X POST {API}/repos/OmarAbdo/Hunter/pulls/3/merge",
     ],
 )
-def test_ordinary_work_on_gitea_runs(command: str) -> None:
+def test_ordinary_work_on_gitea_runs_merges_included(command: str) -> None:
     assert judge_command(command, ON_ITEM).allowed
