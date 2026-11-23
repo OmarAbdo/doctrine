@@ -60,6 +60,12 @@ protected, and skipping it is refused.
 `.github/workflows/doctrine.yml` calls doctrine's reusable `project-gates.yml`, pinned to a release
 tag. **Code:** `src/doctrine/adapters/cli/gates/`.
 
+**Platforms:** the gates run on GitHub Actions and on Gitea Actions (#7). Gitea Actions fills
+GitHub's variables and event file, so only the approver's reviews are read differently: from
+Gitea's API when `GITEA_ACTIONS` is `true`, with the run's token in `GITHUB_TOKEN` or `GH_TOKEN`.
+Gitea reads `.github/workflows/` when a repository has no `.gitea/workflows/`. A Gitea runner
+has to be registered for any of it to run.
+
 | Gate | Command | Passes when |
 |---|---|---|
 | Every rule | `doctrine check` | Every tool and rule passes on every service |
