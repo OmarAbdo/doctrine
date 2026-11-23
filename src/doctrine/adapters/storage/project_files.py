@@ -8,10 +8,12 @@ from doctrine.application.check import ServiceSources
 from doctrine.domain.governance.contract import Contract, Service, parse_contract
 from doctrine.domain.governance.work_item import WorkItem, parse_work_item
 from doctrine.domain.rules.table import RuleTable, allow, parse_rule_table, tighten
+from doctrine.domain.safety.tools import ToolRule, parse_tool_table
 
 CONTRACT_FILE = "doctrine.toml"
 DOCTRINE_HOME = Path(__file__).resolve().parents[4]
 RULE_TABLE_FILE = DOCTRINE_HOME / "rules" / "rules.toml"
+TOOL_TABLE_FILE = DOCTRINE_HOME / "rules" / "tools.toml"
 SKIPPED_FOLDERS = frozenset({"__pycache__", ".venv", ".mypy_cache", ".ruff_cache", ".pytest_cache"})
 
 
@@ -29,6 +31,10 @@ def read_toml(path: Path) -> dict[str, object]:
 
 def base_rule_table() -> RuleTable:
     return parse_rule_table(read_toml(RULE_TABLE_FILE))
+
+
+def tool_table() -> tuple[ToolRule, ...]:
+    return parse_tool_table(read_toml(TOOL_TABLE_FILE))
 
 
 @dataclass(frozen=True)

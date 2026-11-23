@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from doctrine.adapters.storage.metric_log import latest_metric, metric_values
-from doctrine.adapters.storage.project_files import Project, find_root
+from doctrine.adapters.storage.project_files import Project, find_root, tool_table
 from doctrine.adapters.storage.evidence_log import EvidenceLog
 from doctrine.adapters.storage.state_store import StateStore
 from doctrine.adapters.tools.git_repository import GitRepository
@@ -20,6 +20,7 @@ def outside_project(cwd: Path) -> Situation:
         red_seen=False,
         line_stopped=False,
         unchecked_changes=False,
+        tools=tool_table(),
     )
 
 
@@ -39,6 +40,7 @@ def situation_for(cwd: Path) -> Situation:
         red_seen=item is not None and EvidenceLog(root).red_seen(item.id),
         line_stopped=project.contract.outcome.line_stopped(values),
         unchecked_changes=state.unchecked_changes(),
+        tools=tool_table(),
     )
 
 

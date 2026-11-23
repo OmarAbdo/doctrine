@@ -7,9 +7,9 @@ from typing import Any
 from doctrine.domain.governance.claims import success_claims
 from doctrine.domain.safety.command_policy import CommandContext, judge_command
 from doctrine.domain.safety.protected import is_protected
+from doctrine.domain.safety.tools import ToolRule, rule_for
 from doctrine.domain.governance.work_item import WorkItem
 
-SHELL_TOOLS = frozenset({"Bash", "PowerShell"})
 FILE_TOOLS = frozenset({"Edit", "Write", "MultiEdit", "NotebookEdit"})
 TEST_ROOT = "tests/"
 COMMAND_OWNED = ("work/", "metrics/")
@@ -36,6 +36,7 @@ class Situation:
     red_seen: bool
     line_stopped: bool
     unchecked_changes: bool
+    tools: tuple[ToolRule, ...] = ()
 
     def relative(self, path: str) -> str | None:
         if self.root is None:
@@ -103,16 +104,33 @@ def decide_edit(path: str, situation: Situation) -> Decision:
     return ALLOW if reason is None else refuse(reason)
 
 
+def decide_command(event: ToolEvent, situation: Situation) -> Decision:
+    verdict = judge_command(
+        str(event.tool_input.get("command", "")),
+        CommandContext(current_branch=situation.branch, in_project=situation.root is not None),
+    )
+    return Decision(allowed=verdict.allowed, reason=verdict.reason)
+
+
+def decide_paths(event: ToolEvent, rule: ToolRule, situation: Situation) -> Decision:
+    """Every path the call names is judged as an edit; the first refusal wins."""
+    paths = [str(event.tool_input.get(key) or "") for key in rule.paths] or [""]
+    decisions = (decide_edit(path, situation) for path in paths)
+    return next((decision for decision in decisions if not decision.allowed), ALLOW)
+
+
 def decide_tool_use(event: ToolEvent, situation: Situation) -> Decision:
-    if event.tool in SHELL_TOOLS:
-        verdict = judge_command(
-            str(event.tool_input.get("command", "")),
-            CommandContext(current_branch=situation.branch, in_project=situation.root is not None),
+    rule = rule_for(situation.tools, event.tool)
+    if rule is None:
+        return refuse(
+            f"doctrine doesn't know the tool {event.tool}. It runs once rules/tools.toml names it "
+            "and says how to judge it, through a pull request Omar approves."
         )
-        return Decision(allowed=verdict.allowed, reason=verdict.reason)
-    if event.tool in FILE_TOOLS:
-        return decide_edit(event.file_path, situation)
-    return ALLOW
+    if rule.judge == "shell":
+        return decide_command(event, situation)
+    if rule.judge == "edit":
+        return decide_paths(event, rule, situation)
+    return refuse(rule.reason) if rule.judge == "refuse" else ALLOW
 
 
 def decide_stop(message: str, situation: Situation) -> Decision:

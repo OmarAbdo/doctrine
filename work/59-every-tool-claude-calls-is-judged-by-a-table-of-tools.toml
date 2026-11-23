@@ -1,0 +1,4 @@
+id = "59"
+title = "every tool Claude calls is judged by a table of tools"
+kind = "feature"
+scope = ["src/doctrine/domain/safety/tools.py", "src/doctrine/application/guard.py", "src/doctrine/application/selftest.py", "src/doctrine/adapters/claude/situation.py", "src/doctrine/adapters/storage/project_files.py", "src/doctrine/adapters/cli/commands/selftest_command.py", "rules/tools.toml", "samples/attacks.toml"]
