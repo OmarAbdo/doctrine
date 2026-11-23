@@ -1,0 +1,4 @@
+id = "71"
+title = "doctrine's own workflows run on Gitea's runner on Omar's PC"
+kind = "chore"
+scope = [".github/workflows/self.yml", ".github/workflows/release.yml", ".github/workflows/merge.yml", ".github/workflows/approval.yml", "docs/enforcement.md"]

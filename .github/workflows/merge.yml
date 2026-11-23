@@ -14,7 +14,8 @@ permissions:
 
 jobs:
   merge:
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'push'
+    # GitHub only: on Gitea, Omar merges by hand (D23).
+    if: github.server_url == 'https://github.com' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
