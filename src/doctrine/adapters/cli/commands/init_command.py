@@ -6,7 +6,7 @@ from pathlib import Path
 
 from doctrine import __version__
 from doctrine.adapters.cli.console import complain, say
-from doctrine.adapters.storage.project_files import CONTRACT_FILE, DOCTRINE_HOME
+from doctrine.adapters.storage.project_files import CONTRACT_FILE, DOCTRINE_HOME, find_root
 from doctrine.adapters.tools.git_repository import NO_DAEMON
 
 TEMPLATE = DOCTRINE_HOME / "templates" / "python-hexagonal"
@@ -56,6 +56,18 @@ def install_git_hook(target: Path) -> None:
     hook = target / ".git" / "hooks" / "pre-commit"
     hook.write_text(PRE_COMMIT, encoding="utf-8", newline="\n")
     hook.chmod(0o755)
+
+
+def githook_command(cwd: Path) -> int:
+    """The pre-commit hook for a project that has none, such as one made before `doctrine init`
+    installed it, or doctrine's own repository (#29)."""
+    root = find_root(cwd)
+    if root is None:
+        complain(f"{cwd} is not inside a doctrine project; start one with `doctrine init`.")
+        return 1
+    install_git_hook(root)
+    say(f"Pre-commit hook installed in {root}: every commit passes doctrine check first.")
+    return 0
 
 
 def init_command(cwd: Path, name: str, approver: str) -> int:
