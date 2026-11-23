@@ -1,0 +1,4 @@
+id = "57"
+title = "a hook that fails refuses the tool call"
+kind = "fix"
+scope = ["src/doctrine/adapters/claude/hooks.py", "doctrine.toml", "docs/roadmap.md", "docs/enforcement.md"]

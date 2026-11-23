@@ -77,6 +77,21 @@ HANDLERS: dict[str, Callable[[dict[str, Any]], int]] = {
 }
 
 
+def failed(name: str, error: Exception) -> int:
+    """When doctrine can't decide, a tool call is refused. The other hooks say what broke: a Stop
+    hook that kept failing would trap the session, so the turn may still end."""
+    problem = f"{type(error).__name__}: {error}"
+    if name == "pre-tool-use":
+        return emit(denial(f"doctrine failed ({problem}), so this call is refused."))
+    sys.stderr.write(f"Doctrine failed in the {name} hook: {problem}\n")
+    return BLOCK_EXIT if name == "post-tool-use" else 0
+
+
 def run_hook(name: str) -> int:
-    event = json.loads(sys.stdin.buffer.read().decode("utf-8") or "{}")
-    return HANDLERS[name](event)
+    """Claude Code lets a tool call through when its hook crashes, so no error may escape here.
+    The one catch-all in doctrine, allowed in doctrine.toml."""
+    try:
+        event = json.loads(sys.stdin.buffer.read().decode("utf-8") or "{}")
+        return HANDLERS[name](event)
+    except Exception as error:
+        return failed(name, error)

@@ -18,3 +18,7 @@ path = "src/doctrine"
 profile = "python"
 architecture = "hexagonal"
 tests = "tests"
+
+[allow]
+# The hooks' one safety net: Claude Code lets a tool call through when its hook crashes (#3).
+broad_catch = ["src/doctrine/adapters/claude/hooks.py"]
