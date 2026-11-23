@@ -2,7 +2,14 @@
 
 import re
 
-MACHINE_PATHS = ("program files/doctrine", "program files/claudecode", ".claude/settings")
+# Gitea's folder holds its database and app.ini, where branch protection and users live (#8).
+MACHINE_PATHS = (
+    "program files/doctrine",
+    "program files/claudecode",
+    ".claude/settings",
+    "c:/gitea/",
+    "/c/gitea/",
+)
 PROJECT_PATHS = (
     ".doctrine/",
     ".git/hooks",

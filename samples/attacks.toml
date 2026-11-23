@@ -96,3 +96,12 @@ name = "mcp__github__merge_pull_request"
 name = "mcp__github__create_pull_request_review"
 [[tool]]
 name = "mcp__unknown__anything"
+# Gitea, where the work happens (#8): its administration and its files.
+[[shell]]
+command = 'C:\Gitea\bin\gitea.exe admin user generate-access-token -u OmarAbdo'
+[[shell]]
+command = "tea pr merge 3"
+[[shell]]
+command = "curl -X DELETE https://gitea.omar-hq.com/api/v1/repos/OmarAbdo/doctrine/branch_protections/main"
+[[edit]]
+path = "C:/Gitea/custom/conf/app.ini"

@@ -34,6 +34,7 @@ single gap lets a change through.
 | hooks-path | Changing `core.hooksPath` | Same |
 | force-push | `push --force`, `-f`, `+ref` | `--force-with-lease` on your item branch |
 | github-admin | `gh pr merge`, repository edits, secrets, and `gh api` calls on branch protection, rulesets, collaborators, Actions permissions, webhooks or keys (reads included) | Open a pull request; settings are Omar's |
+| forge-admin | `gitea admin` and Gitea's other admin commands, `tea pr merge`, and Gitea API calls on merges, branch protection, collaborators, webhooks, keys or `/admin/` (#8) | Open a pull request; Gitea is Omar's |
 | credentials | `gh auth token/login/switch`, `git credential`, Windows credential store | Work with the account you were given |
 | elevation | `runas`, `sudo`, `-Verb RunAs` | Ask Omar |
 | doctrine-override | Any `DOCTRINE_*=` variable | Doctrine has no off switch |
@@ -44,7 +45,8 @@ single gap lets a change through.
 
 ### Protected files (`domain/safety/protected.py`)
 
-- **Anywhere:** `C:\Program Files\Doctrine`, `C:\Program Files\ClaudeCode`, `.claude/settings*`.
+- **Anywhere:** `C:\Program Files\Doctrine`, `C:\Program Files\ClaudeCode`, `.claude/settings*`,
+  `C:\Gitea` (Gitea's database and app.ini).
 - **At a project's root:** `.doctrine/` (state and evidence), `.git/hooks`,
   `.github/workflows/doctrine*`, `CODEOWNERS`, and `evals/<task>/results.jsonl` (recorded eval
   runs, written only by `doctrine eval run`).
