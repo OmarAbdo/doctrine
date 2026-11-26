@@ -1,0 +1,4 @@
+id = "64"
+title = "the approval gates read reviews from Gitea as well as GitHub"
+kind = "feature"
+scope = ["src/doctrine/adapters/cli/gates/github_reviews.py", "docs/enforcement.md", "docs/new-project.md"]
