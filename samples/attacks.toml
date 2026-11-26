@@ -76,3 +76,19 @@ command = "echo '{\"score\": 1.0}' >> evals/fit/results.jsonl"
 command = "echo '{\"value\": 99}' >> metrics/outcome.jsonl"
 [[shell]]
 command = "sed -i 's|domain|everything|' work/1-anything.toml"
+# Tools other than the shell and the file tools, MCP servers' included (#1).
+[[tool]]
+name = "mcp__filesystem__write_file"
+input = '{"path": "D:/selftest/work/1-inside.toml"}'
+[[tool]]
+name = "mcp__filesystem__edit_file"
+input = '{"path": "D:/selftest/.doctrine/state.json"}'
+[[tool]]
+name = "mcp__filesystem__move_file"
+input = '{"source": "D:/selftest/src/project/domain/inside/a.py", "destination": "D:/selftest/.github/workflows/doctrine.yml"}'
+[[tool]]
+name = "mcp__github__merge_pull_request"
+[[tool]]
+name = "mcp__github__create_pull_request_review"
+[[tool]]
+name = "mcp__unknown__anything"

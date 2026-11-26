@@ -5,7 +5,12 @@ import tempfile
 from pathlib import Path
 
 from doctrine.adapters.cli.console import say
-from doctrine.adapters.storage.project_files import DOCTRINE_HOME, base_rule_table, read_toml
+from doctrine.adapters.storage.project_files import (
+    DOCTRINE_HOME,
+    base_rule_table,
+    read_toml,
+    tool_table,
+)
 from doctrine.adapters.tools.subprocess_runner import SubprocessRunner
 from doctrine.application.python_tools import pylint_check, ruff_check
 from doctrine.application.selftest import (
@@ -68,7 +73,7 @@ def attack_cases() -> dict[str, list[dict[str, str]]]:
 def selftest_command() -> int:
     total, misses = sample_misses(base_rule_table())
     attacks = attack_cases()
-    misses += attack_misses(attacks)
+    misses += attack_misses(attacks, tool_table())
     total += sum(len(cases) for cases in attacks.values())
     score = SelftestScore(total=total, missed=misses)
     for miss in misses:

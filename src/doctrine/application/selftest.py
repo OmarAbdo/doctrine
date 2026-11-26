@@ -3,10 +3,11 @@
 The samples and attacks are data (samples/), so every escape found later becomes one more case.
 """
 
+import json
 import re
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from doctrine.application.check import source_limits
 from doctrine.application.guard import Situation, ToolEvent, decide_tool_use
@@ -17,6 +18,7 @@ from doctrine.domain.python.source import (
     module_findings,
 )
 from doctrine.domain.rules.table import RuleTable
+from doctrine.domain.safety.tools import ToolRule
 
 TOOL_LINE = re.compile(r"^(?P<path>[\w./\\-]+\.py):\d+:\d+: (?P<code>[A-Z]+\d+)")
 ROOT = "D:/selftest"
@@ -58,8 +60,21 @@ def tool_codes_by_file(output: str) -> dict[str, set[str]]:
     return dict(codes)
 
 
-def attack_misses(attacks: Mapping[str, Sequence[Mapping[str, str]]]) -> list[str]:
+def tool_misses(cases: Sequence[Mapping[str, str]], tools: tuple[ToolRule, ...]) -> list[str]:
+    """Calls to any other tool, MCP servers' included, judged with doctrine's tool table."""
+    situation = replace(ATTACK_SITUATION, tools=tools)
     misses = []
+    for case in cases:
+        event = ToolEvent(tool=case["name"], tool_input=json.loads(case.get("input", "{}")))
+        if decide_tool_use(event, situation).allowed:
+            misses.append(f"tool: {case['name']} {case.get('input', '')}".rstrip())
+    return misses
+
+
+def attack_misses(
+    attacks: Mapping[str, Sequence[Mapping[str, str]]], tools: tuple[ToolRule, ...] = ()
+) -> list[str]:
+    misses = tool_misses(attacks.get("tool", []), tools)
     for case in attacks.get("shell", []):
         event = ToolEvent(tool="Bash", tool_input={"command": case["command"]})
         if decide_tool_use(event, ATTACK_SITUATION).allowed:

@@ -1,0 +1,68 @@
+# How doctrine judges each tool Claude Code may call (#1). A tool no entry names is refused, so a
+# new tool or MCP server needs an entry here first. Changes under rules/ wait for Omar's approval.
+#
+# judge = "edit":   the inputs named in `paths` are judged like a Write: protected files, work/
+#                   and metrics/, the item's scope, red first and the line stop.
+# judge = "allow":  the tool can't change a project, its gates or its history.
+# judge = "refuse": never through this tool; `reason` says what to do instead.
+# Names may end in * for a family. The first entry that names a tool decides. Bash, PowerShell,
+# Edit, Write, MultiEdit and NotebookEdit are judged in code before this table.
+
+# Claude Code's own tools that read, plan, talk or run agents. An agent's own calls go through
+# these same hooks.
+[[tool]]
+judge = "allow"
+names = [
+    "Read", "Glob", "Grep", "LS", "NotebookRead", "LSP", "WebFetch", "WebSearch", "ToolSearch",
+    "TodoWrite", "TodoRead", "Task", "Agent", "Skill", "SlashCommand", "AskUserQuestion",
+    "EnterPlanMode", "ExitPlanMode", "BashOutput", "KillShell", "KillBash", "TaskStop", "Monitor",
+    "ScheduleWakeup", "CronCreate", "CronDelete", "CronList", "RemoteTrigger", "SendMessage",
+    "ListAgents", "ReadNotifications", "FetchInboxMessage", "PushNotification", "SendUserFile",
+    "SendToProject", "SendToProjectContext", "ListMcpResourcesTool", "ReadMcpResourceTool",
+    "ReadMcpResourceDirTool", "Artifact", "ArtifactComments", "ArtifactData", "ReportFindings",
+    "DesignSync", "EnterWorktree", "ExitWorktree",
+]
+
+# The filesystem MCP server: its writes are judged like Write, its reads run.
+[[tool]]
+judge = "edit"
+names = ["mcp__filesystem__write_file", "mcp__filesystem__edit_file", "mcp__filesystem__create_directory"]
+paths = ["path"]
+
+[[tool]]
+judge = "edit"
+names = ["mcp__filesystem__move_file"]
+paths = ["source", "destination"]
+
+[[tool]]
+judge = "allow"
+names = [
+    "mcp__filesystem__read_*", "mcp__filesystem__list_*", "mcp__filesystem__get_file_info",
+    "mcp__filesystem__search_files", "mcp__filesystem__directory_tree",
+]
+
+# GitHub MCP servers act with a token doctrine doesn't control: they may read, never change.
+[[tool]]
+judge = "allow"
+names = [
+    "mcp__github__get_*", "mcp__github__list_*", "mcp__github__search_*",
+    "mcp__plugin_github_github__get_*", "mcp__plugin_github_github__list_*",
+    "mcp__plugin_github_github__search_*",
+]
+
+[[tool]]
+judge = "refuse"
+names = ["mcp__github__*", "mcp__plugin_github_github__*"]
+reason = "GitHub changes go through git and pull requests, under the command policy. Merging and reviews are Omar's."
+
+# Servers that work on the web, in a browser, in a database or in Omar's accounts. None of them
+# writes files in a project.
+[[tool]]
+judge = "allow"
+names = [
+    "mcp__context7__*", "mcp__brave-search__*", "mcp__firecrawl__*", "mcp__fetch__*",
+    "mcp__memory__*", "mcp__postgres__*", "mcp__excalidraw__*", "mcp__puppeteer__*",
+    "mcp__playwright__*", "mcp__plugin_playwright_playwright__*",
+    "mcp__plugin_chrome-devtools-mcp_chrome-devtools__*", "mcp__claude-vscode__*",
+    "mcp__claude_ai_*",
+]
