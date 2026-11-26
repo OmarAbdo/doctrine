@@ -24,6 +24,8 @@ account, the admin installation and self-update.
   or eval set, doesn't trigger the evals gate.
 - **Adapters aren't mutated.** Their integration tests are too slow to run once per mutant. The
   mutation gate covers domain and application code.
+- **A hook that never runs can't refuse.** Claude Code lets a call through when Python can't start
+  (a missing release folder) or a hook times out. Doctrine's own errors are refused (#3).
 - **Command patterns can't see everything.** A write to a protected file through a script that
   builds the path from pieces isn't caught by the command policy. The protections raise the cost of
   a shortcut; CI and Omar's review are the backstop.
