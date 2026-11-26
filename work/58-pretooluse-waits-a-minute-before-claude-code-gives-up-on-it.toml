@@ -1,0 +1,4 @@
+id = "58"
+title = "PreToolUse waits a minute before Claude Code gives up on it"
+kind = "fix"
+scope = ["policy/managed-settings.template.json"]
