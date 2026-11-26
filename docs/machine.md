@@ -65,6 +65,23 @@ fall back to Omar's own login in the keyring. Updates keep it, from `claude-env.
 **A new repository:** add it to the App under github.com/settings/installations.
 **Without an App:** the old route still works, `-BotToken` with a machine account's classic token.
 
+## GitHub mirror (Omar)
+
+**What:** the work happens on Gitea (decision D23). GitHub receives main by hand, and the update
+task installs what reaches GitHub's main.
+**How:** after merging on Gitea, in a clone with both remotes (`gitea` and `origin`):
+
+```
+powershell -ExecutionPolicy Bypass -File "D:\1 Software\Small tools\Doctrine\policy\mirror-main.ps1"
+```
+
+It pushes Gitea's main to GitHub's, fast-forward only. When GitHub's main has a commit Gitea's
+lacks, it stops and pushes nothing. `release.yml` then tags a new version on GitHub as before.
+**It needs two GitHub settings, both Omar's:** branch protection must let Omar push main directly
+(today it asks for a pull request, administrators included), and it must accept Gitea's merge
+commits (today it asks for linear history), unless Gitea's merge style is set to squash or
+rebase.
+
 ## Repairs
 
 | Symptom | Cause | Fix |
