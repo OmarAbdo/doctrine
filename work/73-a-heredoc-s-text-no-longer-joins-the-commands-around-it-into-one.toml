@@ -1,0 +1,4 @@
+id = "73"
+title = "A heredoc's text no longer joins the commands around it into one"
+kind = "fix"
+scope = ["src/doctrine/domain/safety/command_policy.py", "samples/attacks.toml"]

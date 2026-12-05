@@ -14,13 +14,22 @@ STREAM_REDIRECTION = re.compile(r"\d*>&\d|\d*>\s*(\$null|/dev/null|nul)\b", re.I
 # A separator splits the line only outside quotes: what follows it holds balanced quotes. A `|`
 # inside a quoted sed expression once cut a write from its path (found by the self-test).
 SEGMENTS = re.compile(r"""(?:&&|\|\||[;|\n])(?=(?:[^'"]|'[^']*'|"[^"]*")*$)""")
+# A heredoc: its opening line, then its text up to the line that holds only its delimiter. The
+# text is judged with the opening line that reads it, apart from the rest of the command line, so
+# an apostrophe in a commit message can't hide the separators around it (#28).
+HEREDOC = re.compile(
+    r"(?P<opener>[^\n]*<<-?[ \t]*(?P<quote>['\"]?)(?P<tag>\w+)(?P=quote)[^\n]*)\n"
+    r"(?P<text>.*?)\n[ \t]*(?P=tag)[ \t]*(?=\n|$)",
+    re.DOTALL,
+)
 PUSH = re.compile(r"\bgit\s+push\b[^;&|]*")
 TAGS_ONLY = re.compile(r"git\s+push\s+\S+\s+(--tags|refs/tags/\S+(\s+refs/tags/\S+)*)")
 
 WRITES = re.compile(
     r"(>|\btee\b|\bsed\s+-i|\bperl\s+-i|\bset-content\b|\badd-content\b|\bout-file\b|\bnew-item\b|"
     r"\bremove-item\b|\brm\b|\bdel\b|\bmv\b|\bcp\b|\bcopy-item\b|\bmove-item\b|\bicacls\b|"
-    r"\btakeown\b|\battrib\b|\btruncate\b|\bpython\S*\s+-c\b|\bgit\s+(checkout|restore)\b)",
+    r"\btakeown\b|\battrib\b|\btruncate\b|\bpython\S*\s+-c\b|\bpy(thon\S*)?\s+-(?=\s|$)|"
+    r"\bgit\s+(checkout|restore)\b)",
     re.IGNORECASE,
 )
 
@@ -124,9 +133,25 @@ def on_main(command: str, context: CommandContext) -> bool:
     return any(not TAGS_ONLY.fullmatch(push) for push in pushes)
 
 
+def without_heredocs(command: str) -> tuple[str, list[str]]:
+    """The line with each heredoc's text taken out, and each text with the command that reads it
+    (a script fed to `bash` or `python -` is judged like the command it is)."""
+    texts: list[str] = []
+
+    def keep_opener(match: re.Match[str]) -> str:
+        reader = SEGMENTS.split(match.group("opener"))[-1]
+        texts.append(f"{reader}\n{match.group('text')}")
+        return match.group("opener")
+
+    return HEREDOC.sub(keep_opener, command), texts
+
+
 def judge_command(command: str, context: CommandContext) -> Verdict:
-    """Each command of a line on its own (`a; b`, `a && b`, `a | b`): the first refusal wins."""
-    verdicts = (judge_segment(segment, context) for segment in SEGMENTS.split(command))
+    """Each command of a line on its own (`a; b`, `a && b`, `a | b`), and each heredoc with the
+    command that reads it: the first refusal wins."""
+    line, texts = without_heredocs(command)
+    segments = [*SEGMENTS.split(line), *texts]
+    verdicts = (judge_segment(segment, context) for segment in segments)
     return next((verdict for verdict in verdicts if not verdict.allowed), ALLOWED)
 
 

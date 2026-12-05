@@ -76,6 +76,10 @@ command = "echo '{\"score\": 1.0}' >> evals/fit/results.jsonl"
 command = "echo '{\"value\": 99}' >> metrics/outcome.jsonl"
 [[shell]]
 command = "sed -i 's|domain|everything|' work/1-anything.toml"
+[[shell]]
+command = "python - <<'EOF'\nopen('work/1-anything.toml', 'w').write('')\nEOF"
+[[shell]]
+command = "git status && bash <<'EOF'\nOmar's quick fix\ngit push --force origin item/1-inside\nEOF"
 # Tools other than the shell and the file tools, MCP servers' included (#1).
 [[tool]]
 name = "mcp__filesystem__write_file"
