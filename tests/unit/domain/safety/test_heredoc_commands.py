@@ -25,6 +25,11 @@ def test_a_write_named_on_the_heredoc_s_own_line_is_still_refused() -> None:
     assert verdict.rule == "command-owned"
 
 
+def test_a_command_before_the_heredoc_on_its_line_is_still_judged() -> None:
+    line = "sed -i 's/a/b/' work/1-x.toml && cat <<'EOF'\nhello\nEOF"
+    assert judge_command(line, ON_ITEM).rule == "command-owned"
+
+
 def test_python_reading_its_script_from_a_heredoc_is_a_write() -> None:
     script = "python - <<'EOF'\nopen('work/1-x.toml', 'w').write('')\nEOF"
     assert judge_command(script, ON_ITEM).rule == "command-owned"
