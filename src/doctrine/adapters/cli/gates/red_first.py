@@ -8,7 +8,7 @@ from pathlib import Path, PurePosixPath
 from doctrine.adapters.storage.project_files import Project
 from doctrine.adapters.tools.git_repository import GitRepository
 from doctrine.adapters.tools.project_environment import ProjectEnvironment, import_roots
-from doctrine.adapters.tools.subprocess_runner import SubprocessRunner
+from doctrine.adapters.tools.subprocess_runner import SubprocessRunner, TimeLimits
 
 NO_TESTS_COLLECTED = 5
 
@@ -40,7 +40,8 @@ def run_on_base(project: Project, git: GitRepository, base: str, tests: list[str
             (tree / path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(project.root / path, tree / path)
         python = ProjectEnvironment(project).python()
-        runner = SubprocessRunner(tree, import_roots=import_roots(project, tree), python=python)
+        limits = TimeLimits.from_rules(project.rules)
+        runner = SubprocessRunner(tree, import_roots(project, tree), python, limits)
         result = runner.run("pytest", ["-q", "-p", "no:cacheprovider", *tests])
         return (
             0

@@ -1,0 +1,4 @@
+id = "72"
+title = "Each test has a time limit by its kind, and a whole test run has none"
+kind = "feature"
+scope = ["src/doctrine/adapters/tools/**", "src/doctrine/adapters/cli/commands/check_commands.py", "src/doctrine/adapters/cli/gates/red_first.py", "rules/rules.toml", "requirements/**", "docs/code-quality.md", "docs/decisions.md"]

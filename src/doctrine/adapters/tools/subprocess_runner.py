@@ -4,9 +4,11 @@ import os
 import subprocess
 import sys
 from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 from doctrine.application.ports import ToolResult
+from doctrine.domain.rules.table import RuleTable
 
 MODULES = {
     "ruff": "ruff",
@@ -17,23 +19,52 @@ MODULES = {
     "coverage": "coverage",
     "diff-cover": "diff_cover.diff_cover_tool",
 }
-TIMEOUT_SECONDS = 900
+TIMEOUT_SECONDS = 900  # the other tools' cap; a test run is limited per test instead
+TEST_TOOLS = frozenset({"pytest", "coverage"})
+PLUGIN = "doctrine_test_limits"
+PLUGINS = Path(__file__).resolve().parent / "plugins"
+
+
+@dataclass(frozen=True)
+class TimeLimits:
+    """Seconds one test may take, by its kind. A whole run has no limit: a growing suite is what a
+    healthy project has, and a hung test still fails at its own limit."""
+
+    unit: int
+    integration: int
+
+    @classmethod
+    def from_rules(cls, rules: RuleTable) -> "TimeLimits":
+        return cls(rules.limit("unit_test_seconds"), rules.limit("integration_test_seconds"))
+
+    def pytest_options(self) -> str:
+        return (
+            f"-p {PLUGIN} -o unit_test_seconds={self.unit} "
+            f"-o integration_test_seconds={self.integration}"
+        )
 
 
 class SubprocessRunner:
     """Runs tools in `root` with `import_roots` on the import path, on `python` (doctrine's own
-    unless the project has an environment of its own)."""
+    unless the project has an environment of its own), each test within its time limit."""
 
     def __init__(
-        self, root: Path, import_roots: Sequence[Path], python: str = sys.executable
+        self,
+        root: Path,
+        import_roots: Sequence[Path],
+        python: str = sys.executable,
+        limits: TimeLimits | None = None,
     ) -> None:
         self.root, self.import_roots, self.python = root, import_roots, python
+        self.limits = limits
 
     def environment(self) -> dict[str, str]:
         paths = [str(path) for path in self.import_roots]
+        limits = {} if self.limits is None else {"PYTEST_ADDOPTS": self.limits.pytest_options()}
         return {
             **os.environ,
-            "PYTHONPATH": os.pathsep.join(paths),
+            **limits,
+            "PYTHONPATH": os.pathsep.join([*paths, str(PLUGINS)]),
             "MYPYPATH": os.pathsep.join(paths),
             "PYTHONIOENCODING": "utf-8",
         }
@@ -49,7 +80,7 @@ class SubprocessRunner:
                 text=True,
                 encoding="utf-8",
                 errors="replace",
-                timeout=TIMEOUT_SECONDS,
+                timeout=None if name in TEST_TOOLS else TIMEOUT_SECONDS,
                 check=False,
             )
         except subprocess.TimeoutExpired:

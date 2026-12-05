@@ -7,13 +7,14 @@ from doctrine.adapters.storage.project_files import Project
 from doctrine.adapters.storage.evidence_log import EvidenceLog
 from doctrine.adapters.storage.state_store import StateStore
 from doctrine.adapters.tools.project_environment import ProjectEnvironment, import_roots
-from doctrine.adapters.tools.subprocess_runner import SubprocessRunner
+from doctrine.adapters.tools.subprocess_runner import SubprocessRunner, TimeLimits
 from doctrine.application.check import CheckReport, check_python_service
 
 
 def runner_for(project: Project) -> SubprocessRunner:
     python = ProjectEnvironment(project).python()
-    return SubprocessRunner(project.root, import_roots=import_roots(project), python=python)
+    limits = TimeLimits.from_rules(project.rules)
+    return SubprocessRunner(project.root, import_roots(project), python, limits)
 
 
 def report_lines(service_name: str, report: CheckReport) -> list[str]:
