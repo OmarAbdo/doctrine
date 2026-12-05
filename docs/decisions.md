@@ -222,3 +222,18 @@ decision here, keeping the old one struck through below it.
   create a service account".
 - **Rejected:** a third account (against the terms, and the same shape); working as Omar (it puts
   his real account at risk, and he couldn't approve his own pull requests).
+
+## D24. Each test has a time limit; a whole test run has none
+
+- **When, who:** 2026-12-05, Omar, after Hunter's tests had to be cut by about 200 s so coverage
+  would fit a 900 s cap on the whole run.
+- **What:** `unit_test_seconds` (5) and `integration_test_seconds` (60) in the rule table, applied
+  to each test, fixtures included, through pytest-timeout. pytest and coverage runs have no cap of
+  their own; the other tools keep 900 s.
+- **Why:** the cap was there to stop a hung test, and a cap on the whole run punished a growing
+  suite, which is what a healthy project has. Measured on 2026-12-05: Hunter's slowest unit test
+  took 0.02 s and its slowest integration test 13.5 s; doctrine's slowest took 12 s.
+- **Rejected:** a higher cap on the whole run (the wall comes back); running only the affected
+  tests (worth doing later, but much bigger).
+- **Where:** `rules/rules.toml`, `adapters/tools/subprocess_runner.py`,
+  `adapters/tools/plugins/doctrine_test_limits.py`.

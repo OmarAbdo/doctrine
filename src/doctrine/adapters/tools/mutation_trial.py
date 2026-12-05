@@ -11,7 +11,7 @@ from pathlib import Path
 from doctrine.adapters.storage.project_files import Project
 from doctrine.adapters.tools.git_repository import GitRepository
 from doctrine.adapters.tools.project_environment import ProjectEnvironment, import_roots
-from doctrine.adapters.tools.subprocess_runner import SubprocessRunner
+from doctrine.adapters.tools.subprocess_runner import SubprocessRunner, TimeLimits
 from doctrine.application.mutation import ChangedModule
 
 HUNK = re.compile(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@", re.MULTILINE)
@@ -65,7 +65,8 @@ class MutantTrial:
 
     def runner(self) -> SubprocessRunner:
         python = ProjectEnvironment(self.project).python()
-        return SubprocessRunner(self.copy, import_roots(self.project, self.copy), python=python)
+        limits = TimeLimits.from_rules(self.project.rules)
+        return SubprocessRunner(self.copy, import_roots(self.project, self.copy), python, limits)
 
     def tests_fail(self, path: str, mutated: str) -> bool:
         """Whether the unit tests catch this mutant of `path`."""

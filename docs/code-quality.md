@@ -28,6 +28,13 @@ can read in one sitting, and holds tests to proving behaviour.
 | mutation_score | ≥ 70 | Percent of mutants in changed code the tests catch |
 | item_lines | ≤ 400 | Lines one work item changes, added plus removed |
 | item_files | ≤ 15 | Files one work item changes |
+| unit_test_seconds | ≤ 5 | Seconds one unit test may take, its fixtures included |
+| integration_test_seconds | ≤ 60 | Seconds any other test may take, its fixtures included |
+
+**Test time:** each test has its limit, applied by pytest-timeout through doctrine's plugin
+(`adapters/tools/plugins/`) in every run doctrine starts. A whole run has none, so a growing suite
+never hits a wall (D24). A test's own `timeout` marker can't loosen its limit, and a run without
+pytest-timeout fails.
 
 **Bans:** catching every exception, comments that silence a linter or type checker (`noqa`,
 `type: ignore`, `pylint: disable`), boolean flag parameters, `print`, network calls without a
