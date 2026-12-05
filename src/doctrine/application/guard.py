@@ -10,7 +10,6 @@ from doctrine.domain.safety.protected import is_protected
 from doctrine.domain.safety.tools import ToolRule, rule_for
 from doctrine.domain.governance.work_item import WorkItem
 
-FILE_TOOLS = frozenset({"Edit", "Write", "MultiEdit", "NotebookEdit"})
 TEST_ROOT = "tests/"
 COMMAND_OWNED = ("work/", "metrics/")
 

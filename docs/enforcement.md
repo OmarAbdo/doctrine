@@ -22,7 +22,8 @@ single gap lets a change through.
 | Any hook that fails | PreToolUse refuses the call and names the error. PostToolUse sends the error back to Claude. Stop and SessionStart report it and let the session go on, so a broken hook never traps it (#3) |
 | PreToolUse on Bash/PowerShell | Judges each command of the line on its own (split on `;`, `&&`, `\|\|`, `\|` and newlines) against the command policy below |
 | PreToolUse on Edit/Write/MultiEdit/NotebookEdit | Refuses edits to protected files, to `work/` and `metrics/`, without an active item, outside the item's scope, to source code before the red run of a feature/fix/restore, and to anything but restore items while the line is stopped |
-| PostToolUse on file edits | Formats the file, lints it with the project's rules, and runs doctrine's own source rules on service code; problems go back to Claude at once |
+| PreToolUse on any other tool | Judges it by [rules/tools.toml](../rules/tools.toml): like an edit on the paths it names (the filesystem MCP server's writes), allowed (tools that read, or work on the web), or refused with a reason (GitHub MCP writes). A tool the table doesn't name is refused until an approved pull request adds it (#1) |
+| PostToolUse on file edits, MCP writes included | Formats the file, lints it with the project's rules, and runs doctrine's own source rules on service code; problems go back to Claude at once |
 | Stop | Sends Claude back to work when its final message claims success over changes that no `doctrine check` has passed since (three times at most; then the turn may end and the override is recorded) |
 
 ### The command policy (`domain/safety/command_policy.py`)
