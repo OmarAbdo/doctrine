@@ -1,0 +1,4 @@
+id = "77"
+title = "A release pull request from develop into main gets the release gate"
+kind = "feature"
+scope = ["src/doctrine/domain/governance/release.py", "src/doctrine/adapters/cli/gates/ci_commands.py", "src/doctrine/adapters/cli/gates/coverage_gate.py", "src/doctrine/adapters/cli/gates/mutation_gate.py", "src/doctrine/adapters/tools/git_repository.py", "tests/unit/domain/governance/test_release.py", "tests/integration/test_release_gate.py", "docs/enforcement.md", "src/doctrine/adapters/cli/gates/release_gate.py", "src/doctrine/adapters/cli/main.py"]
