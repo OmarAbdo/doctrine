@@ -30,54 +30,16 @@ def powershell(script: str) -> str:
     return finished.stdout.strip()
 
 
-def settings(token: str, identity: str = "no-such-file.json") -> dict[str, object]:
+def test_the_settings_point_every_hook_at_the_release() -> None:
     script = (
         f"New-SettingsText -Template (Get-Content -Raw '{TEMPLATE}') "
-        f"-Python 'C:/Program Files/Doctrine/releases/abc/venv/Scripts/python.exe' "
-        f"-Token '{token}' -Identity '{identity}'"
+        f"-Python 'C:/Program Files/Doctrine/releases/abc/venv/Scripts/python.exe'"
     )
-    parsed: dict[str, object] = json.loads(powershell(script))
-    return parsed
-
-
-def test_the_settings_point_every_hook_at_the_release_and_carry_the_bot() -> None:
-    filled = settings("ghp_example")
+    filled = json.loads(powershell(script))
     hooks = json.dumps(filled["hooks"])
     assert hooks.count("releases/abc/venv/Scripts/python.exe") == 4
     assert filled["allowManagedHooksOnly"] is True
-    assert filled["env"] == {
-        "GH_TOKEN": "ghp_example",
-        "GIT_AUTHOR_NAME": "OmarAbdosBot",
-        "GIT_AUTHOR_EMAIL": "345973053+OmarAbdosBot@users.noreply.github.com",
-        "GIT_COMMITTER_NAME": "OmarAbdosBot",
-        "GIT_COMMITTER_EMAIL": "345973053+OmarAbdosBot@users.noreply.github.com",
-        "GIT_CONFIG_COUNT": "2",
-        "GIT_CONFIG_KEY_0": "credential.https://github.com.helper",
-        "GIT_CONFIG_VALUE_0": "",
-        "GIT_CONFIG_KEY_1": "credential.https://github.com.helper",
-        "GIT_CONFIG_VALUE_1": "!gh auth git-credential",
-    }
-
-
-def test_without_a_token_claude_keeps_the_account_it_has() -> None:
-    assert settings("")["env"] == {}
-
-
-def test_an_app_identity_outlives_an_update_and_beats_a_stored_token(tmp_path: Path) -> None:
-    """An update rewrites these settings. Left with an empty env, Claude's gh would fall back to
-    Omar's own login in the keyring, the one thing the App exists to prevent (D22)."""
-    identity = tmp_path / "claude-env.json"
-    expected = {"GH_CONFIG_DIR": "C:/Users/x/gh", "GIT_AUTHOR_NAME": "dev-agent[bot]"}
-    identity.write_text(json.dumps(expected), encoding="utf-8")
-    assert settings("ghp_of_a_suspended_bot", str(identity))["env"] == expected
-    assert settings("", str(identity))["env"] == expected
-
-
-def test_an_update_keeps_the_token_the_last_install_stored(tmp_path: Path) -> None:
-    stored = tmp_path / "managed-settings.json"
-    stored.write_text(json.dumps({"env": {"GH_TOKEN": "ghp_stored"}}), encoding="utf-8")
-    assert powershell(f"Get-StoredToken '{stored}'") == "ghp_stored"
-    assert powershell(f"Get-StoredToken '{tmp_path / 'missing.json'}'") == ""
+    assert filled["env"] == {}
 
 
 def test_the_doctrine_command_runs_the_current_release_isolated() -> None:

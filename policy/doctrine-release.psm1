@@ -3,10 +3,6 @@
 # its self-test, and only then made current by rewriting the admin settings; a session that is
 # running keeps the release it started with.
 
-$BotLogin = "OmarAbdosBot"
-$BotEmail = "345973053+OmarAbdosBot@users.noreply.github.com"
-# Written by `github_app_bot.py setup`. The full path, because updates run as SYSTEM (decision D22).
-$AppIdentity = "C:\Users\Omar\.config\github-app-bot\claude-env.json"
 $KeepReleases = 3
 
 function Invoke-Native([string]$Step, [scriptblock]$Command) {
@@ -18,33 +14,9 @@ function Invoke-Native([string]$Step, [scriptblock]$Command) {
     if ($LASTEXITCODE -ne 0) { throw "$Step failed (exit code $LASTEXITCODE)" }
 }
 
-function Get-BotEnvironment([string]$Token, [string]$Identity = $AppIdentity) {
-    # Claude's gh and git act as the bot: GH_TOKEN for gh, gh as git's only GitHub credential
-    # helper, and the bot as author and committer. Omar's own terminals keep his account. The
-    # GitHub App's identity comes first: it has no fixed token, so none is stored to find.
-    if (Test-Path $Identity) { return (Get-Content -Raw $Identity) }
-    if (-not $Token) { return "{}" }
-    $environment = [ordered]@{
-        GH_TOKEN = $Token
-        GIT_AUTHOR_NAME = $BotLogin; GIT_AUTHOR_EMAIL = $BotEmail
-        GIT_COMMITTER_NAME = $BotLogin; GIT_COMMITTER_EMAIL = $BotEmail
-        GIT_CONFIG_COUNT = "2"
-        GIT_CONFIG_KEY_0 = "credential.https://github.com.helper"; GIT_CONFIG_VALUE_0 = ""
-        GIT_CONFIG_KEY_1 = "credential.https://github.com.helper"; GIT_CONFIG_VALUE_1 = "!gh auth git-credential"
-    }
-    return ($environment | ConvertTo-Json -Compress)
-}
-
-function Get-StoredToken([string]$Settings) {
-    if (-not (Test-Path $Settings)) { return "" }
-    $stored = (Get-Content -Raw $Settings | ConvertFrom-Json).env
-    if ($stored -and $stored.GH_TOKEN) { return $stored.GH_TOKEN }
-    return ""
-}
-
-function New-SettingsText([string]$Template, [string]$Python, [string]$Token, [string]$Identity = $AppIdentity) {
+function New-SettingsText([string]$Template, [string]$Python) {
+    # The template's env stays empty: Claude's git and gh work as Omar, with his own logins (D25).
     $filled = $Template.Replace("{{python}}", $Python.Replace("\", "/"))
-    $filled = $filled.Replace('"env": {}', '"env": ' + (Get-BotEnvironment $Token $Identity))
     $null = $filled | ConvertFrom-Json
     return $filled
 }
@@ -99,8 +71,7 @@ function Install-Release {
     # Builds the release from $Source under $HomeDir\releases\<short commit>, proves it with its
     # self-test and makes it current. Throws, leaving the current release untouched, when any
     # step fails.
-    param([string]$Source, [string]$Commit, [string]$Python, [string]$HomeDir, [string]$ClaudeDir,
-          [string]$Token = "")
+    param([string]$Source, [string]$Commit, [string]$Python, [string]$HomeDir, [string]$ClaudeDir)
     $release = Join-Path $HomeDir ("releases\" + (Get-ReleaseName $Commit))
     if (Test-Path $release) { Remove-Item -Recurse -Force $release }
     New-Item -ItemType Directory -Force "$release\source" | Out-Null
@@ -119,22 +90,20 @@ function Install-Release {
     try { $selftest = (& $venvPython -I -m doctrine selftest 2>&1 | Out-String) } finally { $ErrorActionPreference = $previous }
     if (-not (Test-SelftestPassed $selftest)) { throw "The self-test of $Commit didn't catch everything:`n$selftest" }
     Set-CurrentRelease -Release $release -Commit $Commit -Python $Python -HomeDir $HomeDir `
-        -ClaudeDir $ClaudeDir -Token $Token
+        -ClaudeDir $ClaudeDir
 }
 
 function Set-CurrentRelease {
     # The admin settings, CLAUDE.md, the `doctrine` command and the updater point at $Release.
-    # A token given here replaces the stored one; without one, the stored token stays.
-    param([string]$Release, [string]$Commit, [string]$Python, [string]$HomeDir, [string]$ClaudeDir,
-          [string]$Token = "")
+    # The settings are rewritten whole, so a bot token an older install stored is gone.
+    param([string]$Release, [string]$Commit, [string]$Python, [string]$HomeDir, [string]$ClaudeDir)
     $venvPython = "$Release\venv\Scripts\python.exe"
     $settings = Join-Path $ClaudeDir "managed-settings.json"
     if ((Test-Path $settings) -and -not (Test-Path "$settings.before-doctrine")) {
         Copy-Item $settings "$settings.before-doctrine"
     }
     $template = Get-Content -Raw "$Release\source\policy\managed-settings.template.json"
-    if (-not $Token) { $Token = Get-StoredToken $settings }
-    $text = New-SettingsText -Template $template -Python $venvPython -Token $Token
+    $text = New-SettingsText -Template $template -Python $venvPython
     # Everything that can fail comes first; the admin settings switch sessions over last.
     Copy-Item "$Release\source\policy\update.ps1", "$Release\source\policy\doctrine-release.psm1" $HomeDir -Force
     Copy-Item "$Release\source\policy\CLAUDE.md" (Join-Path $ClaudeDir "CLAUDE.md") -Force
@@ -183,4 +152,4 @@ function Update-Doctrine {
     Write-LastCheck $HomeDir $head "installed"
 }
 
-Export-ModuleMember -Function * -Variable BotLogin, BotEmail, AppIdentity
+Export-ModuleMember -Function *

@@ -20,10 +20,10 @@ notification (`voice-notify.mjs`) is in the managed settings' Stop hooks, in
 
 ## Install (once)
 
-**Who, when:** Omar, as administrator, on a new PC or to change the bot's token.
+**Who, when:** Omar, as administrator, on a new PC.
 
 ```
-powershell -ExecutionPolicy Bypass -File policy\install.ps1 -BotToken <OmarAbdosBot classic token>
+powershell -ExecutionPolicy Bypass -File policy\install.ps1
 ```
 
 Run it from a clone of this repository. It:
@@ -53,17 +53,10 @@ beyond 3 are removed.
 
 ## Claude's identity
 
-**What:** a private GitHub App under `OmarAbdo`, not an account (decision D22).
-`D:\1 Software\Small tools\github-app-bot` sets it up. `managed-settings.json` `env` points
-`GH_CONFIG_DIR` at a token file that a scheduled task renews every 20 minutes, keeps the git
-credential helper (`!gh auth git-credential`), and names the App as git author and committer.
-Every `git push` and `gh` call in a session acts as the App.
-**Never** print, copy or commit the token or `app.pem`. Reading credentials is refused by the
-`credentials` rule.
-**Never** leave the token file empty or remove `GH_CONFIG_DIR` from the env: `gh` would quietly
-fall back to Omar's own login in the keyring. Updates keep it, from `claude-env.json`.
-**A new repository:** add it to the App under github.com/settings/installations.
-**Without an App:** the old route still works, `-BotToken` with a machine account's classic token.
+**What:** on Gitea, Claude is the user `claude`. On GitHub, Claude's git and `gh` use Omar's own
+logins and git identity (decision D25). `managed-settings.json` has an empty `env`, and every
+update writes it whole, so a token an older install stored is gone after the next update.
+**Never** print, copy or commit a token. Reading credentials is refused by the `credentials` rule.
 
 ## GitHub mirror (Omar)
 

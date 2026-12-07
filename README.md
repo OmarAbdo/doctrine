@@ -9,8 +9,8 @@ they hold a project to readable code, tests written first, small reviewed pull r
 outcome and measured AI prompts.
 **Why:** written rules (CLAUDE.md, invariants, 394 tests) didn't stop HQ from drifting, so doctrine
 enforces its rules in code. CLAUDE.md is only the map.
-**Who:** Omar owns it and approves every change. The bot account OmarAbdosBot does all of Claude's
-GitHub work. Claude builds under doctrine's own rules.
+**Who:** Omar owns it and approves every change. Claude works on Gitea as `claude`; GitHub gets
+only releases, pushed as Omar (D25). Claude builds under doctrine's own rules.
 **Where:** this repository (public, so that main can be protected on GitHub Free), installed on
 Omar's PC under `C:\Program Files\Doctrine` and `C:\Program Files\ClaudeCode`.
 **When:** built on 2026-10-21 and 2026-10-22; it updates itself from main every 30 minutes.
