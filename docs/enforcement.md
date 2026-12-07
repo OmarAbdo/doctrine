@@ -37,7 +37,7 @@ single gap lets a change through.
 | credentials | `gh auth token/login/switch`, `git credential`, Windows credential store | Work with the account you were given |
 | elevation | `runas`, `sudo`, `-Verb RunAs` | Ask Omar |
 | doctrine-override | Any `DOCTRINE_*=` variable | Doctrine has no off switch |
-| push-main (in a project) | Pushing to main or master | Push the item branch |
+| push-main (in a project) | Pushing to main or master | Push the item branch; a release merged on Gitea goes to GitHub with `doctrine release publish` |
 | main-branch (in a project) | Committing on main; pushing from main (tags only are fine) | Start an item |
 | protected-path | A write (redirect, copy, move, delete, `Set-Content`...) that names a protected path; stream redirections like `2>&1` are not writes | Change it through an approved pull request |
 | command-owned (in a project) | A shell write to a work item (`work/<n>-*.toml`) or to `metrics/outcome.jsonl` | `doctrine item scope <patterns>` widens the active item; `doctrine metric record` records the outcome |
