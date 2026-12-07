@@ -1,21 +1,20 @@
 # Installs doctrine for every Claude Code session on this PC. Run as administrator, from the
 # doctrine repository:
-#     powershell -ExecutionPolicy Bypass -File policy\install.ps1 [-BotToken <token>]
+#     powershell -ExecutionPolicy Bypass -File policy\install.ps1
 #
 # After this, doctrine keeps itself current: the "Doctrine update" task (SYSTEM, every 30
 # minutes and at startup) installs what was merged to its protected main, where every change
 # needed Omar's approval, once the new release passes its self-test. Run this script again only
-# to change the bot token or if the update log reports a failure it can't get past.
+# if the update log reports a failure it can't get past.
 #
 # What it sets up:
 #   1. A Python 3.12+ that only administrators can change (or Python 3.13 for all users from
 #      python.org, checked by hash and signature), so no session can alter the interpreter.
 #   2. A release in C:\Program Files\Doctrine\releases\<commit>, proven by its self-test.
 #   3. C:\Program Files\ClaudeCode\managed-settings.json (doctrine's hooks, which no user or
-#      project setting can switch off; the bot's identity) and CLAUDE.md.
+#      project setting can switch off) and CLAUDE.md. Claude's git and gh keep Omar's logins.
 #   4. C:\Program Files\Doctrine\bin on the machine PATH, so `doctrine` works everywhere.
 #   5. The update task.
-param([string]$BotToken = "")
 $ErrorActionPreference = "Stop"
 
 $InstallerVersion = "3.13.17"
@@ -79,15 +78,11 @@ Write-Output "Python for the hooks: $python"
 
 $commit = (& git -C $Source rev-parse HEAD).Trim()
 New-Item -ItemType Directory -Force $HomeDir, $ClaudeDir | Out-Null
-Install-Release -Source $Source -Commit $commit -Python $python -HomeDir $HomeDir -ClaudeDir $ClaudeDir -Token $BotToken
+Install-Release -Source $Source -Commit $commit -Python $python -HomeDir $HomeDir -ClaudeDir $ClaudeDir
 Set-MachinePath
 Register-UpdateTask
 
 foreach ($folder in $HomeDir, $ClaudeDir, (Split-Path $python)) {
     if (-not (Test-AdminOwned $folder)) { throw "$folder can be changed by ordinary accounts; doctrine isn't safe there." }
 }
-$identityLine = if (Test-Path $AppIdentity) { "the GitHub App" }
-    elseif (Get-StoredToken (Join-Path $ClaudeDir "managed-settings.json")) { $BotLogin }
-    else { "Omar's own (no bot token)" }
-Write-Output "GitHub identity for Claude: $identityLine"
 Write-Output "Doctrine $commit installed and keeps itself current. Restart VS Code and Claude Code."

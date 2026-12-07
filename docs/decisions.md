@@ -209,6 +209,7 @@ decision here, keeping the old one struck through below it.
 
 ## D22. Claude works as a GitHub App, not as a second account
 
+- **Replaced by D25:** the App was never set up, and every update kept the suspended bot's token.
 - **When, who:** 2026-10-31, Claude, for Omar's decision, after GitHub suspended `OmarAbdosBot` and
   its replacement `EUVBOT` on 2026-10-27. This replaces D4's account.
 - **What:** a private GitHub App owned by `OmarAbdo`, with repository permissions only (no
@@ -237,3 +238,19 @@ decision here, keeping the old one struck through below it.
   tests (worth doing later, but much bigger).
 - **Where:** `rules/rules.toml`, `adapters/tools/subprocess_runner.py`,
   `adapters/tools/plugins/doctrine_test_limits.py`.
+
+## D25. Gitea holds the work; GitHub gets only releases, pushed as Omar
+
+- **When, who:** 2026-12-07, Omar, after both bot accounts stayed suspended and the GitHub App was
+  never set up. This replaces D22, and D4's bot for good.
+- **What:** item branches and their pull requests live on Gitea, where Claude is the user
+  `claude` and Omar approves. They merge into `develop`. A release fast-forwards `main` to
+  `develop`, and only then does GitHub get `main` and the release tag. On GitHub, Claude's git and
+  `gh` use Omar's own logins: the admin settings give Claude no token and no bot name.
+- **Why:** GitHub suspends young token-only accounts, and gives no reason or appeal that answers.
+  One push per release, with no pull requests or API calls, looks like one person working, which
+  is what it is. Approval no longer needs a second GitHub account, because it happens on Gitea.
+- **Rejected:** a third bot account (against the terms, same shape); finishing the GitHub App
+  (more machinery to keep alive, for traffic GitHub doesn't need to see); a `develop` branch on
+  GitHub (a second copy nobody reviews there).
+- **Where:** `policy/doctrine-release.psm1` (the empty env), `policy/install.ps1`.
