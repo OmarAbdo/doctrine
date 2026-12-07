@@ -1,0 +1,4 @@
+id = "78"
+title = "doctrine release publish sends a merged release to GitHub, fast-forward only"
+kind = "feature"
+scope = ["src/doctrine/adapters/cli/commands/release_command.py", "src/doctrine/adapters/cli/main.py", "src/doctrine/domain/safety/command_policy.py", "tests/integration/test_release_publish.py", "docs/enforcement.md", "docs/machine.md"]

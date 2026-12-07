@@ -15,6 +15,7 @@ from doctrine.adapters.cli.commands import (
     init_command,
     label_command,
     item_commands,
+    release_command,
     selftest_command,
 )
 from doctrine.adapters.cli.gates import (
@@ -69,6 +70,10 @@ def eval_parsers(commands: argparse._SubParsersAction[argparse.ArgumentParser]) 
         dest="action", required=True
     )
     deps.add_parser("lock", help="resolve pyproject.toml's dependencies into requirements.lock")
+    release = commands.add_parser("release", help="the project's releases").add_subparsers(
+        dest="action", required=True
+    )
+    release.add_parser("publish", help="send Gitea's merged main and its tag to GitHub")
 
 
 def ci_parsers(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -112,6 +117,7 @@ def dispatch(arguments: argparse.Namespace, cwd: Path) -> int:
         ("metric", "record"): lambda _: item_commands.metric_record(cwd),
         ("eval", "run"): lambda args: eval_command.eval_run(cwd, args.task),
         ("deps", "lock"): lambda _: deps_command.deps_lock(cwd),
+        ("release", "publish"): lambda _: release_command.publish_command(cwd),
         ("eval", "label"): lambda args: label_command.eval_label(cwd, args.task, args.traces),
         ("ci", "goalposts"): lambda args: ci_commands.goalposts_command(cwd, args.base),
         ("ci", "scope"): lambda args: release_gate.scope_command(cwd, args.base),

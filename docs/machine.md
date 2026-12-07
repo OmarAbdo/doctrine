@@ -58,22 +58,21 @@ logins and git identity (decision D25). `managed-settings.json` has an empty `en
 update writes it whole, so a token an older install stored is gone after the next update.
 **Never** print, copy or commit a token. Reading credentials is refused by the `credentials` rule.
 
-## GitHub mirror (Omar)
+## Releases to GitHub
 
-**What:** the work happens on Gitea (decision D23). GitHub receives main by hand, and the update
+**What:** the work happens on Gitea; GitHub receives only releases (decision D25), and the update
 task installs what reaches GitHub's main.
-**How:** after merging on Gitea, in a clone with both remotes (`gitea` and `origin`):
+**How:** Omar merges the release pull request (`develop` into `main`) on Gitea, fast-forward only.
+Then, in the project, a session or Omar runs:
 
 ```
-powershell -ExecutionPolicy Bypass -File "D:\1 Software\Small tools\Doctrine\policy\mirror-main.ps1"
+doctrine release publish
 ```
 
-It pushes Gitea's main to GitHub's, fast-forward only. When GitHub's main has a commit Gitea's
-lacks, it stops and pushes nothing. `release.yml` then tags a new version on GitHub as before.
-**It needs two GitHub settings, both Omar's:** branch protection must let Omar push main directly
-(today it asks for a pull request, administrators included), and it must accept Gitea's merge
-commits (today it asks for linear history), unless Gitea's merge style is set to squash or
-rebase.
+It tags Gitea's main as `v<version>` (from `pyproject.toml`), pushes the tag to Gitea, and pushes
+main and the tag to GitHub as Omar. It never forces: when GitHub's main has a commit Gitea's lacks,
+it stops and pushes nothing. Running it again changes nothing. It needs the remotes `origin`
+(Gitea) and `github` (GitHub). `policy/mirror-main.ps1` is the older way, by hand and without a tag.
 
 ## Repairs
 

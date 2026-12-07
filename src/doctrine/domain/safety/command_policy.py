@@ -109,7 +109,8 @@ PROJECT_RULES = (
     (
         "push-main",
         re.compile(r"\bgit\s+push\b.*[\s:/](main|master)(\s|$)"),
-        "main changes only through a reviewed pull request; push your item branch",
+        "main changes only through a reviewed pull request; push your item branch, and send "
+        "a merged release to GitHub with `doctrine release publish`",
     ),
 )
 
