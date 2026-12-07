@@ -5,6 +5,7 @@ mutation_score."""
 from pathlib import Path
 
 from doctrine.adapters.cli.console import complain, load_project, say
+from doctrine.adapters.cli.gates.release_gate import RELEASE_LEFT_TO_ITEMS, is_release
 from doctrine.adapters.tools.git_repository import GitRepository
 from doctrine.adapters.tools.mutation_trial import MutantTrial, changed_modules
 from doctrine.application.mutation import run_mutants
@@ -15,7 +16,11 @@ MUTANTS_PER_PULL_REQUEST = 30
 
 def mutation_command(cwd: Path, base: str) -> int:
     project = load_project(cwd)
-    changed = list(changed_modules(project, GitRepository(project.root), base))
+    git = GitRepository(project.root)
+    if is_release(git):
+        say(RELEASE_LEFT_TO_ITEMS)
+        return 0
+    changed = list(changed_modules(project, git, base))
     if not changed:
         say("No domain or application code changed: nothing to mutate.")
         return 0

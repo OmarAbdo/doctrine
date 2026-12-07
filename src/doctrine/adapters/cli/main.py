@@ -23,6 +23,7 @@ from doctrine.adapters.cli.gates import (
     description_gate,
     eval_gate,
     mutation_gate,
+    release_gate,
 )
 from doctrine.adapters.cli.console import NoProjectError, complain
 from doctrine.domain.governance.work_item import KINDS
@@ -113,7 +114,7 @@ def dispatch(arguments: argparse.Namespace, cwd: Path) -> int:
         ("deps", "lock"): lambda _: deps_command.deps_lock(cwd),
         ("eval", "label"): lambda args: label_command.eval_label(cwd, args.task, args.traces),
         ("ci", "goalposts"): lambda args: ci_commands.goalposts_command(cwd, args.base),
-        ("ci", "scope"): lambda args: ci_commands.scope_command(cwd, args.base),
+        ("ci", "scope"): lambda args: release_gate.scope_command(cwd, args.base),
         ("ci", "red-first"): lambda args: ci_commands.red_first_command(cwd, args.base),
         ("ci", "coverage"): lambda args: coverage_gate.coverage_command(cwd, args.base),
         ("ci", "description"): lambda _: description_gate.description_command(),

@@ -91,6 +91,12 @@ has to be registered for any of it to run.
 
 The approver is read from the base commit, so a pull request can't name its own approver.
 
+**A release** (a pull request from `develop` into `main`, D25) carries many items, each of which
+passed the gates above on its way into `develop`. So `doctrine ci scope` checks instead that main
+has no commit `develop` lacks (the merge is a fast-forward) and that `pyproject.toml`'s version is
+higher than main's; coverage and mutation pass at once. Every rule, red first, description, evals
+and goalposts run as for an item. **Code:** `adapters/cli/gates/release_gate.py`.
+
 ## 4. Branch protection and merging
 
 - **Doctrine's main:** a pull request, the `self` check, one approval on the latest commit (stale
