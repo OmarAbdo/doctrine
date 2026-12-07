@@ -37,15 +37,13 @@ again changes nothing:
 
 - commits the template if nothing is committed yet;
 - creates the repository as public (needed to protect main on GitHub Free; docs/decisions.md D5)
-  and pushes main;
-- allows squash merges only;
-- adds `OmarAbdosBot` as a writer and accepts the invitation with the bot's token from the admin
-  settings;
-- protects main: a pull request with 1 approval (stale approvals dismissed), the check
-  `gates / gates`, administrators included, linear history, no force pushes.
+  as the remote `github`, and pushes main to it;
+- turns GitHub Actions off: the gates run on Gitea's runner;
+- protects main against force pushes and deletion, administrators included. Nothing else: GitHub
+  has no pull requests, it only receives releases pushed as Omar (D25).
 
-It is Omar's to run because Claude's `gh` calls on repository settings are refused on purpose. No
-secret is needed: doctrine is public, so CI reads it with the project's own token.
+It is Omar's to run because Claude's `gh` calls on repository settings are refused on purpose.
+The Gitea repository (`origin`, with `develop`) is set up by hand for now.
 
 ## 3. The first item: the outcome metric (Omar and Claude)
 

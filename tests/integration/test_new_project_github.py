@@ -13,18 +13,7 @@ POWERSHELL = shutil.which("pwsh") or shutil.which("powershell")
 
 def test_the_script_sets_up_everything_doctrine_needs() -> None:
     text = SCRIPT.read_text(encoding="utf-8")
-    for setting in (
-        "--public",
-        "collaborators/$Bot",
-        "repository_invitations",
-        "allow_squash_merge",
-        '"gates / gates"',
-        '"enforce_admins": true',
-        '"dismiss_stale_reviews": true',
-        '"required_approving_review_count": 1',
-        '"required_linear_history": true',
-        '"allow_force_pushes": false',
-    ):
+    for setting in ("--public", '"enforce_admins": true', '"allow_force_pushes": false'):
         assert setting in text, setting
 
 
