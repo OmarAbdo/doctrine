@@ -1,0 +1,4 @@
+id = "75"
+title = "Updates stop giving Claude the suspended bot's token and name"
+kind = "fix"
+scope = ["policy/doctrine-release.psm1", "policy/install.ps1", "tests/integration/test_policy_scripts.py", "tests/integration/test_claude_acts_as_omar.py", "docs/machine.md", "docs/decisions.md", "README.md"]
