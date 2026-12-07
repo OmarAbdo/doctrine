@@ -80,3 +80,12 @@ def line_ending_only(git: GitRepository, base: str) -> set[str]:
     """Files whose every change is a line ending (with those ignored, git leaves them out)."""
     read = line_counts(git, base, "--ignore-cr-at-eol")
     return {path for path, count in line_counts(git, base).items() if count and path not in read}
+
+
+def contains(git: GitRepository, revision: str, tip: str = "HEAD") -> bool:
+    """True when `revision` is in `tip`'s history, so `tip` is a fast-forward from it."""
+    try:
+        git.git("merge-base", "--is-ancestor", revision, tip)
+    except GitError:
+        return False
+    return True

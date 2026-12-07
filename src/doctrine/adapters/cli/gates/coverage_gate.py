@@ -4,6 +4,8 @@ from pathlib import Path
 
 from doctrine.adapters.cli.commands.check_commands import runner_for
 from doctrine.adapters.cli.console import complain, load_project, say, shorten
+from doctrine.adapters.cli.gates.release_gate import RELEASE_LEFT_TO_ITEMS, is_release
+from doctrine.adapters.tools.git_repository import GitRepository
 from doctrine.application.check import NO_TESTS_COLLECTED
 
 REPORT_FILE = "coverage.xml"
@@ -11,6 +13,9 @@ REPORT_FILE = "coverage.xml"
 
 def coverage_command(cwd: Path, base: str) -> int:
     project = load_project(cwd)
+    if is_release(GitRepository(project.root)):
+        say(RELEASE_LEFT_TO_ITEMS)
+        return 0
     runner = runner_for(project)
     sources = ",".join(service.path for service in project.contract.services)
     tests = sorted({service.tests for service in project.contract.services})
