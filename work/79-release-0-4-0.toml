@@ -1,0 +1,4 @@
+id = "79"
+title = "Release 0.4.0"
+kind = "chore"
+scope = ["pyproject.toml", "src/doctrine/__init__.py"]
