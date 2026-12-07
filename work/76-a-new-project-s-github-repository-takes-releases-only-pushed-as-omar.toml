@@ -1,0 +1,4 @@
+id = "76"
+title = "A new project's GitHub repository takes releases only, pushed as Omar"
+kind = "feature"
+scope = ["policy/new-project-github.ps1", "tests/integration/test_new_project_github.py", "tests/integration/test_new_project_github_releases.py", "docs/new-project.md"]
