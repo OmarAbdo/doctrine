@@ -19,6 +19,7 @@ from doctrine.adapters.cli.commands import (
     selftest_command,
 )
 from doctrine.adapters.cli.gates import (
+    all_gates,
     ci_commands,
     coverage_gate,
     description_gate,
@@ -80,7 +81,16 @@ def ci_parsers(commands: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     gates = commands.add_parser("ci", help="checks CI runs on a pull request")
     gates.add_argument(
         "gate",
-        choices=["goalposts", "scope", "red-first", "coverage", "mutation", "description", "evals"],
+        choices=[
+            "all",
+            "goalposts",
+            "scope",
+            "red-first",
+            "coverage",
+            "mutation",
+            "description",
+            "evals",
+        ],
     )
     gates.add_argument("--base", required=True)
     hook = commands.add_parser("hook", help="Claude Code hook entry point (event JSON on stdin)")
@@ -119,6 +129,7 @@ def dispatch(arguments: argparse.Namespace, cwd: Path) -> int:
         ("deps", "lock"): lambda _: deps_command.deps_lock(cwd),
         ("release", "publish"): lambda _: release_command.publish_command(cwd),
         ("eval", "label"): lambda args: label_command.eval_label(cwd, args.task, args.traces),
+        ("ci", "all"): lambda args: all_gates.all_command(cwd, args.base),
         ("ci", "goalposts"): lambda args: ci_commands.goalposts_command(cwd, args.base),
         ("ci", "scope"): lambda args: release_gate.scope_command(cwd, args.base),
         ("ci", "red-first"): lambda args: ci_commands.red_first_command(cwd, args.base),
