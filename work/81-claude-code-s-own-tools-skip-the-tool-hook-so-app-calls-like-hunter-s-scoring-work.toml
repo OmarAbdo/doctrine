@@ -1,0 +1,4 @@
+id = "81"
+title = "Claude Code's own tools skip the tool hook, so app calls like Hunter's scoring work"
+kind = "fix"
+scope = ["policy/managed-settings.template.json", "rules/tools.toml", "tests/integration/test_hook_matcher.py", "tests/integration/test_hooks_every_tool.py", "docs/enforcement.md", "docs/decisions.md"]
