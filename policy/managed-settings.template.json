@@ -7,7 +7,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "*",
+        "matcher": "Bash|PowerShell|Edit|Write|MultiEdit|NotebookEdit|mcp__.*",
         "hooks": [{"type": "command", "command": "\"{{python}}\" -I -m doctrine hook pre-tool-use", "timeout": 60}]
       }
     ],

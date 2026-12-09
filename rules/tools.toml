@@ -1,5 +1,7 @@
 # How doctrine judges each tool Claude Code may call (#1). A tool no entry names is refused, so a
-# new tool or MCP server needs an entry here first. Changes under rules/ wait for Omar's approval.
+# new MCP server needs an entry here first. Changes under rules/ wait for Omar's approval.
+# The tool hook runs only for the shell, the file tools and MCP tools (D26): Claude Code's own
+# other tools never reach this table, and their entries below only matter if that changes.
 #
 # judge = "edit":   the inputs named in `paths` are judged like a Write: protected files, work/
 #                   and metrics/, the item's scope, red first and the line stop.
