@@ -254,3 +254,20 @@ decision here, keeping the old one struck through below it.
   (more machinery to keep alive, for traffic GitHub doesn't need to see); a `develop` branch on
   GitHub (a second copy nobody reviews there).
 - **Where:** `policy/doctrine-release.psm1` (the empty env), `policy/install.ps1`.
+
+## D26. The tool hook judges the shell, the file tools and MCP tools, not every tool
+
+- **When, who:** 2026-12-09, Omar, after Hunter's scoring broke: its `claude -p` calls answer
+  through Claude Code's `StructuredOutput` tool, which the tool table didn't name, so every call
+  was refused once 0.4.0 matched every tool.
+- **What:** PreToolUse matches `Bash|PowerShell|Edit|Write|MultiEdit|NotebookEdit|mcp__.*`.
+  Unlisted MCP tools are still refused.
+- **Why:** the danger the `*` matcher (#1) closed came from MCP servers, which anyone can add and
+  which can write anywhere. Refusing Claude Code's own new tools until someone lists them broke
+  apps that call Claude, and started a Python process for every Read.
+- **Rejected:** `*` with `StructuredOutput` added to the table (the next new tool breaks the same
+  way); skipping every session outside a project (a development session started elsewhere would
+  escape).
+- **Cost:** a future built-in Claude Code tool that writes files isn't judged until it's added to
+  the matcher. Built-in tools are few and their changes are announced.
+- **Where:** `policy/managed-settings.template.json`, `rules/tools.toml`.

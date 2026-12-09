@@ -16,10 +16,6 @@ def matchers(event: str) -> list[str]:
     return [str(group.get("matcher", "")) for group in groups]
 
 
-def test_pre_tool_use_fires_for_every_tool() -> None:
-    assert matchers("PreToolUse") == ["*"]
-
-
 def test_post_tool_use_fires_for_the_filesystem_servers_writes() -> None:
     names = matchers("PostToolUse")[0].split("|")
     assert {"Edit", "mcp__filesystem__write_file", "mcp__filesystem__move_file"} <= set(names)
