@@ -1,0 +1,4 @@
+id = "80"
+title = "doctrine ci all runs every rule and gate, so a CI file on any platform is one step"
+kind = "feature"
+scope = ["src/doctrine/adapters/cli/gates/all_gates.py", "src/doctrine/adapters/cli/main.py", "tests/integration/test_all_gates.py", "docs/enforcement.md"]
