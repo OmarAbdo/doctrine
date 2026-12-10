@@ -1,0 +1,4 @@
+id = "83"
+title = "The plan of the epic fast, scoped, guaranteed CI"
+kind = "chore"
+scope = ["docs/epics/**"]
