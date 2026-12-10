@@ -76,7 +76,7 @@ has to be registered for any of it to run.
 | Scope and size | `doctrine ci scope` | The branch is an item, every changed file is in its scope, and it changes ≤ 400 lines and ≤ 15 files (line endings don't count) |
 | Red first | `doctrine ci red-first` | Every new test fails on the base branch's code (feature, fix and restore items) |
 | Coverage | `doctrine ci coverage` | ≥ 85% of the changed lines run under the tests |
-| Mutation | `doctrine ci mutation` | ≥ 70% of up to 30 mutants of the changed domain and application lines are caught by the unit tests |
+| Mutation | `doctrine ci mutation` | ≥ 70% of up to `mutants_per_change` mutants (30 by default) of the changed domain and application lines are caught by the unit tests |
 | Description | `doctrine ci description` | The pull request has What changed, Why, Proof and Not verified, each filled in |
 | Evals | `doctrine ci evals` | Every changed prompt or eval set has a recorded run on its new version at or over the minimum; a drop on the same eval set waits for the approver |
 | Goalposts | `doctrine ci goalposts` | Nothing was loosened, or the approver approved this commit |

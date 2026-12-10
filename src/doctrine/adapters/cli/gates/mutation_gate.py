@@ -10,9 +10,6 @@ from doctrine.adapters.tools.git_repository import GitRepository
 from doctrine.adapters.tools.mutation_trial import MutantTrial, changed_modules
 from doctrine.application.mutation import run_mutants
 
-# Each mutant runs the unit tests once; a sample spread over the change keeps CI to minutes.
-MUTANTS_PER_PULL_REQUEST = 30
-
 
 def mutation_command(cwd: Path, base: str) -> int:
     project = load_project(cwd)
@@ -25,7 +22,9 @@ def mutation_command(cwd: Path, base: str) -> int:
         say("No domain or application code changed: nothing to mutate.")
         return 0
     with MutantTrial(project) as trial:
-        report = run_mutants(changed, MUTANTS_PER_PULL_REQUEST, trial.tests_fail)
+        # Each mutant runs the unit tests once; the rule table says how many a change gets.
+        budget = project.rules.limit("mutants_per_change")
+        report = run_mutants(changed, budget, trial.tests_fail)
     minimum = project.rules.limit("mutation_score")
     killed = report.total - len(report.survivors)
     say(f"{killed} of {report.total} mutants killed ({report.score:.0%}; minimum {minimum}%).")
