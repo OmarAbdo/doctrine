@@ -1,0 +1,4 @@
+id = "85"
+title = "The evidence log reads entries that carry fields this release doesn't know"
+kind = "fix"
+scope = ["src/doctrine/domain/governance/evidence.py", "src/doctrine/adapters/storage/evidence_log.py"]
