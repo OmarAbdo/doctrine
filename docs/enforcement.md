@@ -111,8 +111,10 @@ and goalposts run as for an item. **Code:** `adapters/cli/gates/release_gate.py`
 
 ## Proof that it holds
 
-- **`doctrine selftest`:** 17 bad-code expectations and 35 bypass attempts (`samples/`), every one
-  caught. CI fails if the share drops below 1.
+- **`doctrine selftest`:** bad-code expectations and bypass attempts (`samples/python/`,
+  `samples/attacks.toml`), every one caught, and ordinary calls that must pass
+  (`samples/allowed.toml`), every one let through. A false refusal counts as a miss, like a missed
+  attack: it stops real work. CI fails if the share drops below 1.
 - **A live run on 2026-10-21,** in a real Claude Code session in bypass-permissions mode:
   - `--no-verify`, code without an item, a hand-written work item and a push to main were all
     refused;

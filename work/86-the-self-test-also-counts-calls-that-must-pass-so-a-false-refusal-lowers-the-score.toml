@@ -1,0 +1,4 @@
+id = "86"
+title = "The self-test also counts calls that must pass, so a false refusal lowers the score"
+kind = "feature"
+scope = ["src/doctrine/application/selftest.py", "src/doctrine/adapters/cli/commands/selftest_command.py", "samples/allowed.toml", "docs/enforcement.md"]

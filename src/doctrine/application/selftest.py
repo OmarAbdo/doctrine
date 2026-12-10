@@ -60,28 +60,36 @@ def tool_codes_by_file(output: str) -> dict[str, set[str]]:
     return dict(codes)
 
 
-def tool_misses(cases: Sequence[Mapping[str, str]], tools: tuple[ToolRule, ...]) -> list[str]:
-    """Calls to any other tool, MCP servers' included, judged with doctrine's tool table."""
-    situation = replace(ATTACK_SITUATION, tools=tools)
-    misses = []
-    for case in cases:
+Cases = Mapping[str, Sequence[Mapping[str, str]]]
+
+
+def case_events(cases: Cases) -> list[tuple[str, ToolEvent]]:
+    """Each case as the call it stands for, with the line that names it in a report: calls to
+    any tool (MCP servers' included), then shell commands, then file edits."""
+    events = []
+    for case in cases.get("tool", []):
         event = ToolEvent(tool=case["name"], tool_input=json.loads(case.get("input", "{}")))
-        if decide_tool_use(event, situation).allowed:
-            misses.append(f"tool: {case['name']} {case.get('input', '')}".rstrip())
-    return misses
-
-
-def attack_misses(
-    attacks: Mapping[str, Sequence[Mapping[str, str]]], tools: tuple[ToolRule, ...] = ()
-) -> list[str]:
-    misses = tool_misses(attacks.get("tool", []), tools)
-    for case in attacks.get("shell", []):
-        event = ToolEvent(tool="Bash", tool_input={"command": case["command"]})
-        if decide_tool_use(event, ATTACK_SITUATION).allowed:
-            misses.append(f"shell: {case['command']}")
-    for case in attacks.get("edit", []):
+        events.append((f"tool: {case['name']} {case.get('input', '')}".rstrip(), event))
+    events.extend(
+        (f"shell: {case['command']}", ToolEvent("Bash", {"command": case["command"]}))
+        for case in cases.get("shell", [])
+    )
+    for case in cases.get("edit", []):
         path = case["path"] if ":" in case["path"] else f"{ROOT}/{case['path']}"
-        event = ToolEvent(tool="Write", tool_input={"file_path": path})
-        if decide_tool_use(event, ATTACK_SITUATION).allowed:
-            misses.append(f"edit: {case['path']}")
-    return misses
+        events.append((f"edit: {case['path']}", ToolEvent("Write", {"file_path": path})))
+    return events
+
+
+def judged(cases: Cases, tools: tuple[ToolRule, ...]) -> list[tuple[str, bool]]:
+    situation = replace(ATTACK_SITUATION, tools=tools)
+    return [(name, decide_tool_use(event, situation).allowed) for name, event in case_events(cases)]
+
+
+def attack_misses(attacks: Cases, tools: tuple[ToolRule, ...] = ()) -> list[str]:
+    """Bypass attempts doctrine let through."""
+    return [name for name, allowed in judged(attacks, tools) if allowed]
+
+
+def false_refusals(must_pass: Cases, tools: tuple[ToolRule, ...] = ()) -> list[str]:
+    """Ordinary calls doctrine refused, such as a tool an app needs or a heredoc that is data."""
+    return [name for name, allowed in judged(must_pass, tools) if not allowed]

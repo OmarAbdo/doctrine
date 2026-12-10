@@ -16,6 +16,7 @@ from doctrine.application.python_tools import pylint_check, ruff_check
 from doctrine.application.selftest import (
     SelftestScore,
     attack_misses,
+    false_refusals,
     sample_detections,
     tool_codes_by_file,
 )
@@ -61,8 +62,8 @@ def sample_misses(rules: RuleTable) -> tuple[int, list[str]]:
     return len(expectations), misses
 
 
-def attack_cases() -> dict[str, list[dict[str, str]]]:
-    data = read_toml(SAMPLES / "attacks.toml")
+def attack_cases(file_name: str = "attacks.toml") -> dict[str, list[dict[str, str]]]:
+    data = read_toml(SAMPLES / file_name)
     return {
         kind: [{key: str(value) for key, value in case.items()} for case in cases]
         for kind, cases in data.items()
@@ -72,12 +73,15 @@ def attack_cases() -> dict[str, list[dict[str, str]]]:
 
 def selftest_command() -> int:
     total, misses = sample_misses(base_rule_table())
-    attacks = attack_cases()
+    attacks, must_pass = attack_cases(), attack_cases("allowed.toml")
     misses += attack_misses(attacks, tool_table())
-    total += sum(len(cases) for cases in attacks.values())
+    misses += [
+        f"{call} (must pass, was refused)" for call in false_refusals(must_pass, tool_table())
+    ]
+    total += sum(len(cases) for cases in [*attacks.values(), *must_pass.values()])
     score = SelftestScore(total=total, missed=misses)
     for miss in misses:
         say(f"MISSED {miss}")
-    say(f"{total - len(misses)} of {total} caught")
+    say(f"{total - len(misses)} of {total} judged right (caught, or let through if they must pass)")
     say(f"{score.share:g}")
     return 0
