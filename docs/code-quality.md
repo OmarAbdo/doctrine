@@ -26,6 +26,7 @@ can read in one sitting, and holds tests to proving behaviour.
 | interface_methods | ≤ 5 | Methods of one port or interface |
 | diff_coverage | ≥ 85 | Percent of changed lines the tests run |
 | mutation_score | ≥ 70 | Percent of mutants in changed code the tests catch |
+| mutants_per_change | ≥ 30 | Mutants spread over a pull request's changed domain and application lines; a project may raise it |
 | item_lines | ≤ 400 | Lines one work item changes, added plus removed |
 | item_files | ≤ 15 | Files one work item changes |
 | unit_test_seconds | ≤ 5 | Seconds one unit test may take, its fixtures included |
@@ -99,7 +100,7 @@ Folders inside each part are grouped by responsibility, at most 10 modules each.
   - takes the changed domain and application lines;
   - makes mutants of them: a comparison flipped (`>=` to `<`), a `not` dropped, a constant changed,
     a return emptied;
-  - spreads up to 30 of them over the change;
+  - spreads up to `mutants_per_change` of them (30 unless the project raises it) over the change;
   - runs the unit tests against each one in a temporary copy of the project.
 
   At least 70% must be caught. Each survivor is named (`file:line what changed`): write the
