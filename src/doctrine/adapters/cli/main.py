@@ -53,6 +53,7 @@ def work_parsers(commands: argparse._SubParsersAction[argparse.ArgumentParser]) 
     metric = commands.add_parser("metric").add_subparsers(dest="action", required=True)
     metric.add_parser("record")
     commands.add_parser("selftest", help="the share of bad samples and bypasses doctrine catches")
+    commands.add_parser("stats", help="the time check and test runs took, per item")
     init = commands.add_parser("init", help="start a doctrine project in this folder")
     init.add_argument("--name", required=True)
     init.add_argument("--approver", required=True)
@@ -112,6 +113,7 @@ def dispatch(arguments: argparse.Namespace, cwd: Path) -> int:
         "test": lambda args: check_commands.test_command(cwd, args.paths),
         "hook": lambda args: run_hook(args.event),
         "selftest": lambda _: selftest_command.selftest_command(),
+        "stats": lambda _: check_commands.stats_command(cwd),
         "init": lambda args: init_command.init_command(cwd, args.name, args.approver),
     }
     if arguments.command in simple:

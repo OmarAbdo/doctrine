@@ -1,14 +1,19 @@
 """`doctrine check` and `doctrine test`: the gate every claim of "it works" rests on."""
 
+import time
 from pathlib import Path
 
 from doctrine.adapters.cli.console import complain, load_project, say, shorten
 from doctrine.adapters.storage.project_files import Project
 from doctrine.adapters.storage.evidence_log import EvidenceLog
+from doctrine.adapters.storage.metric_log import durations, record_duration
 from doctrine.adapters.storage.state_store import StateStore
 from doctrine.adapters.tools.project_environment import ProjectEnvironment, import_roots
 from doctrine.adapters.tools.subprocess_runner import SubprocessRunner, TimeLimits
 from doctrine.application.check import CheckReport, check_python_service
+from doctrine.domain.governance.durations import time_spent
+
+SECONDS_PER_MINUTE = 60
 
 
 def runner_for(project: Project) -> SubprocessRunner:
@@ -27,7 +32,7 @@ def report_lines(service_name: str, report: CheckReport) -> list[str]:
 
 def check_command(cwd: Path) -> int:
     project = load_project(cwd)
-    runner, passed = runner_for(project), True
+    runner, passed, started = runner_for(project), True, time.monotonic()
     for service in project.contract.services:
         if service.profile != "python":
             complain(f"{service.name}: the {service.profile} profile isn't built yet; check FAILED")
@@ -38,6 +43,7 @@ def check_command(cwd: Path) -> int:
         passed = passed and report.passed
     state = StateStore(project.root)
     EvidenceLog(project.root).record("check", "passed" if passed else "failed")
+    record_duration(project.root, "check", time.monotonic() - started)
     if passed:
         state.update(unchecked=False, stop_blocks=0)
     return 0 if passed else 1
@@ -46,9 +52,28 @@ def check_command(cwd: Path) -> int:
 def test_command(cwd: Path, paths: list[str]) -> int:
     project = load_project(cwd)
     targets = paths or sorted({service.tests for service in project.contract.services})
+    started = time.monotonic()
     result = runner_for(project).run("pytest", ["-q", "-p", "no:cacheprovider", *targets])
     outcome = "green" if result.passed else "red"
     EvidenceLog(project.root).record("test", outcome, detail=" ".join(targets))
+    record_duration(project.root, "test", time.monotonic() - started)
     say(shorten(result.output))
     say(f"Recorded a {outcome} test run.")
     return 0 if result.passed else 1
+
+
+def minutes(seconds: float) -> str:
+    return f"{seconds / SECONDS_PER_MINUTE:.1f} min"
+
+
+def stats_command(cwd: Path) -> int:
+    """The time check and test runs took, per item: what each item cost in waiting."""
+    spent = time_spent(durations(load_project(cwd).root))
+    if not spent:
+        say("No timed runs yet: check and test runs record their duration from now on.")
+        return 0
+    for item, kinds in spent.items():
+        parts = ", ".join(f"{kind} {minutes(seconds)}" for kind, seconds in sorted(kinds.items()))
+        say(f"item {item or '(none)'}: {minutes(sum(kinds.values()))} ({parts})")
+    say(f"all items: {minutes(sum(sum(kinds.values()) for kinds in spent.values()))}")
+    return 0
