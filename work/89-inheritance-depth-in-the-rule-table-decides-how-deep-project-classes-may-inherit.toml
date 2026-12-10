@@ -1,0 +1,4 @@
+id = "89"
+title = "inheritance_depth in the rule table decides how deep project classes may inherit"
+kind = "fix"
+scope = ["src/doctrine/domain/python/source.py", "src/doctrine/application/check.py", "src/doctrine/application/selftest.py", "docs/code-quality.md"]

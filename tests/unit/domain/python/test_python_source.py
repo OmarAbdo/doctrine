@@ -93,7 +93,11 @@ def test_inheriting_from_a_concrete_project_class_is_found() -> None:
     findings = composition_findings(sources)
     assert findings == [
         Finding(
-            "pkg/child.py", 3, "inheritance", "SmtpMailer inherits from Mailer; compose it instead"
+            "pkg/child.py",
+            3,
+            "inheritance",
+            "SmtpMailer inherits from Mailer, 2 project classes deep (at most 1); "
+            "compose it instead",
         )
     ]
 
