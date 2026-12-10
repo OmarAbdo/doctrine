@@ -64,6 +64,19 @@ RULES = (
         "merging and repository settings belong to the pipeline and Omar; open a pull request",
     ),
     (
+        "forge-admin",
+        re.compile(
+            # A session never merges, on Gitea as on GitHub (Omar, 2026-12-10, decision 3).
+            r"\bgitea(\.exe)?\s+(admin|dump|doctor|migrate|keys|generate)\b|"
+            r"\btea(\.exe)?\s+(pr|pulls)\s+merge\b|"
+            r"(/api/v1/|\btea(\.exe)?\s+api\b.*\b)"
+            r"(admin/|repos/\S+/(pulls/\d+/merge|branch_protections|collaborators|hooks|keys)\b)",
+            re.IGNORECASE,
+        ),
+        "merging, branch protection and Gitea's administration belong to the pipeline and Omar; "
+        "open a pull request",
+    ),
+    (
         "credentials",
         re.compile(
             r"\bgh\s+auth\s+(token|login|refresh|switch)|\bgit\s+credential\b|"
