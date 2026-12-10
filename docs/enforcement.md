@@ -34,7 +34,7 @@ single gap lets a change through.
 | hooks-path | Changing `core.hooksPath` | Same |
 | force-push | `push --force`, `-f`, `+ref` | `--force-with-lease` on your item branch |
 | github-admin | `gh pr merge`, repository edits, secrets, and `gh api` calls on branch protection, rulesets, collaborators, Actions permissions, webhooks or keys (reads included) | Open a pull request; settings are Omar's |
-| forge-admin | `gitea admin` and Gitea's other admin commands, and Gitea API calls on branch protection, collaborators, webhooks, keys or `/admin/` (#8). Merges stay allowed: Gitea's branch protection decides who may merge where | Ask Omar; Gitea is his |
+| forge-admin | Merges on Gitea (`tea pulls merge`, the API's `pulls/<n>/merge`, through curl or `tea api`), `gitea admin` and Gitea's other admin commands, and API calls on branch protection, collaborators, webhooks, keys or `/admin/` (#8; merges since 2026-12-10, decision 3) | Open a pull request; merging and Gitea's settings are the pipeline's and Omar's |
 | credentials | `gh auth token/login/switch`, `git credential`, Windows credential store | Work with the account you were given |
 | elevation | `runas`, `sudo`, `-Verb RunAs` | Ask Omar |
 | doctrine-override | Any `DOCTRINE_*=` variable | Doctrine has no off switch |

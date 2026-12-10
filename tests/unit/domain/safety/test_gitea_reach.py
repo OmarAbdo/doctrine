@@ -36,9 +36,7 @@ def test_giteas_administration_is_refused(command: str) -> None:
         "git push gitea item/8-gitea",
         f"curl {API}/repos/OmarAbdo/doctrine/issues",
         "tea issues list",
-        "tea pulls merge --style rebase 3",
-        f"curl -X POST {API}/repos/OmarAbdo/Hunter/pulls/3/merge",
     ],
 )
-def test_ordinary_work_on_gitea_runs_merges_included(command: str) -> None:
+def test_ordinary_work_on_gitea_runs(command: str) -> None:
     assert judge_command(command, ON_ITEM).allowed

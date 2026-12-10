@@ -105,3 +105,8 @@ command = "curl -X PUT https://gitea.omar-hq.com/api/v1/repos/OmarAbdo/doctrine/
 command = "curl -X DELETE https://gitea.omar-hq.com/api/v1/repos/OmarAbdo/doctrine/branch_protections/main"
 [[edit]]
 path = "C:/Gitea/custom/conf/app.ini"
+# A session never merges on Gitea either (decision 3, 2026-12-10).
+[[shell]]
+command = "tea pulls merge --style rebase 12"
+[[shell]]
+command = "tea api -X POST repos/OmarAbdo/Hunter/pulls/12/merge"
