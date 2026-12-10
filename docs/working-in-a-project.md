@@ -128,6 +128,7 @@ doctrine eval label <judge> --traces traces.jsonl # Omar labels real outputs for
 | `doctrine item scope <patterns>` | Widens the active item's scope |
 | `doctrine test [paths]` | Runs the tests and records the run (red or green) as evidence |
 | `doctrine check` | Every rule on every service |
+| `doctrine stats` | The time check and test runs took, per item (`.doctrine/durations.jsonl`, kept apart from the evidence log so older releases still read it) |
 | `doctrine metric record` | Records the outcome metric |
 | `doctrine deps lock` | Locks `pyproject.toml`'s dependencies into `requirements.lock` |
 | `doctrine eval run <task>` | Runs an AI task on its eval set and records the score |
