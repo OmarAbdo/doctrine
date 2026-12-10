@@ -63,6 +63,19 @@ they pass and Omar approves the commit, it merges itself. Claude never merges.
 **7. Review feedback.** `doctrine item resume <id>` switches back to the item's branch and makes it
 active again. Change, check and `doctrine item done` again, then push to the same branch.
 
+## Epics
+
+Larger work can gather its items on an epic branch, so develop changes less often (#9). The
+epic's plan lives in `docs/epics/`.
+
+1. An `epic/<name>` branch is made from develop.
+2. Each item starts on the epic (`git switch epic/<name>`, then `doctrine item start`) and its
+   pull request targets the epic. The gates compare it with the epic, so they judge that item
+   alone, and Omar approves it as usual.
+3. When the epic is complete, its pull request into develop passes the scope gate as an epic:
+   each item passed it on the way in. Every other gate runs again on the whole epic.
+4. Releases go on as before: develop into main.
+
 ## Size
 
 An item changes at most 400 lines (added plus removed) and 15 files. A change of line endings only

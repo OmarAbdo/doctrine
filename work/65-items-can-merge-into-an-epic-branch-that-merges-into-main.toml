@@ -1,0 +1,4 @@
+id = "65"
+title = "items can merge into an epic branch that merges into main"
+kind = "feature"
+scope = ["src/doctrine/adapters/cli/gates/ci_commands.py", "docs/working-in-a-project.md"]

@@ -15,6 +15,8 @@ from doctrine.domain.governance.goalposts import contract_changes, eval_label_ch
 from doctrine.domain.governance.work_item import WorkItem
 
 GUARDED_FILES = (".github/", "CODEOWNERS", "rules/", "policy/")
+# Items merge into an epic branch, and the epic merges into main (#9).
+EPIC_PREFIX = "epic/"
 
 
 def eval_changes(git: GitRepository, base: str, changed: list[str]) -> list[str]:
@@ -67,8 +69,12 @@ def goalposts_command(cwd: Path, base: str) -> int:
     return 1
 
 
+def branch_name(git: GitRepository) -> str:
+    return pull_request_branch(os.environ) or git.current_branch()
+
+
 def branch_item(project: Project, git: GitRepository) -> WorkItem | None:
-    branch = pull_request_branch(os.environ) or git.current_branch()
+    branch = branch_name(git)
     if not branch.startswith("item/"):
         return None
     return project.work_item(branch.removeprefix("item/").split("-", 1)[0])
@@ -93,6 +99,9 @@ def size_problems(item: WorkItem, files: int, lines: int, project: Project) -> l
 def scope_command(cwd: Path, base: str) -> int:
     project = load_project(cwd)
     git = GitRepository(project.root)
+    if branch_name(git).startswith(EPIC_PREFIX):
+        say("An epic: each of its items passed this gate on its way in, so it only gathers them.")
+        return 0
     item = branch_item(project, git)
     if item is None:
         complain("This branch is not a work item (item/<id>-<title>) with a file in work/.")
