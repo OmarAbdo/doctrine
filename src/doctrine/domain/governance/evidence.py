@@ -2,7 +2,9 @@
 
 import hashlib
 import json
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass
+from dataclasses import fields as dataclass_fields
 from typing import Any
 
 
@@ -15,9 +17,19 @@ class Evidence:
     detail: str = ""
     previous: str = ""
     digest: str = ""
+    # Fields a newer release wrote: kept and sealed as they were, so an older release still
+    # reads the log (2026-12-10: one unknown field made every hook fail and refuse).
+    extra: tuple[tuple[str, Any], ...] = ()
+
+    @classmethod
+    def from_stored(cls, stored: Mapping[str, Any]) -> "Evidence":
+        known = {field.name for field in dataclass_fields(cls)} - {"extra"}
+        unknown = tuple(sorted((key, value) for key, value in stored.items() if key not in known))
+        return cls(**{key: stored[key] for key in known if key in stored}, extra=unknown)
 
     def as_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        written = {key: value for key, value in asdict(self).items() if key != "extra"}
+        return {**written, **dict(self.extra)}
 
     def expected_digest(self) -> str:
         payload = {key: value for key, value in self.as_dict().items() if key != "digest"}
@@ -26,8 +38,8 @@ class Evidence:
 
 
 def link(previous: Evidence | None, **fields: str) -> Evidence:
-    unsealed = Evidence(**fields, previous=previous.digest if previous else "")
-    return Evidence(**{**unsealed.as_dict(), "digest": unsealed.expected_digest()})
+    unsealed = Evidence.from_stored({**fields, "previous": previous.digest if previous else ""})
+    return Evidence.from_stored({**unsealed.as_dict(), "digest": unsealed.expected_digest()})
 
 
 def first_broken_link(chain: list[Evidence]) -> int | None:
