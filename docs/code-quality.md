@@ -22,7 +22,7 @@ can read in one sitting, and holds tests to proving behaviour.
 | line_length | ≤ 100 | Characters in one line |
 | public_methods | ≤ 7 | Public methods of one class |
 | imports_per_module | ≤ 12 | Import statements of one module |
-| inheritance_depth | ≤ 1 | Bases written in the project: composition first |
+| inheritance_depth | ≤ 1 | Classes in a chain of concrete project classes, the class itself included; ports and outside classes don't count. 1 means composition only |
 | interface_methods | ≤ 5 | Methods of one port or interface |
 | diff_coverage | ≥ 85 | Percent of changed lines the tests run |
 | mutation_score | ≥ 70 | Percent of mutants in changed code the tests catch |

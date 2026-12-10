@@ -88,7 +88,7 @@ def source_findings(service: Service, rules: RuleTable, sources: ServiceSources)
         for path in modules
         for finding in module_findings(path, sources.modules[path], source_limits(rules))
     ]
-    findings += composition_findings(sources.modules)
+    findings += composition_findings(sources.modules, rules.limit("inheritance_depth"))
     findings += file_name_findings(modules, name_policy(rules))
     findings += folder_findings(modules, rules.limit("modules_per_folder"))
     if service.architecture == "hexagonal":

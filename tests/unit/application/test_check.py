@@ -18,6 +18,7 @@ RULES = parse_rule_table(
             "public_methods": {"max": 7},
             "imports_per_module": {"max": 12},
             "interface_methods": {"max": 5},
+            "inheritance_depth": {"max": 1},
             "modules_per_folder": {"max": 10},
             "name_length": {"min": 3},
         },

@@ -12,6 +12,7 @@ RULES = parse_rule_table(
             "function_lines": {"max": 40},
             "imports_per_module": {"max": 12},
             "interface_methods": {"max": 5},
+            "inheritance_depth": {"max": 1},
             "name_length": {"min": 3},
         },
         "names": {"allowed_short": ["i"], "banned_words": ["tmp"]},

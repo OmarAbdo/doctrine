@@ -46,7 +46,7 @@ class SelftestScore:
 def sample_detections(name: str, source: str, rules: RuleTable) -> set[str]:
     """The doctrine rules a sample breaks, judged as ordinary code and as domain code."""
     findings = module_findings(name, source, source_limits(rules))
-    findings += composition_findings({name: source})
+    findings += composition_findings({name: source}, rules.limit("inheritance_depth"))
     findings += domain_import_findings(f"project/domain/{name}", source, package="project")
     return {finding.rule for finding in findings}
 
