@@ -1,0 +1,4 @@
+id = "70"
+title = "doctrine githook installs the pre-commit hook in an existing project"
+kind = "feature"
+scope = ["src/doctrine/adapters/cli/main.py", "src/doctrine/adapters/cli/commands/init_command.py", "docs/working-in-a-project.md"]

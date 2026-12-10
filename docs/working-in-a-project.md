@@ -123,6 +123,7 @@ doctrine eval label <judge> --traces traces.jsonl # Omar labels real outputs for
 | Command | What it does |
 |---|---|
 | `doctrine init --name "..." --approver OmarAbdo` | A new project from the template, with its git hook |
+| `doctrine githook` | Installs the pre-commit hook in an existing project that has none (#29) |
 | `doctrine item start / show / done / resume <id>` | The item lifecycle |
 | `doctrine item scope <patterns>` | Widens the active item's scope |
 | `doctrine test [paths]` | Runs the tests and records the run (red or green) as evidence |

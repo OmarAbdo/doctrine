@@ -56,6 +56,7 @@ def work_parsers(commands: argparse._SubParsersAction[argparse.ArgumentParser]) 
     init = commands.add_parser("init", help="start a doctrine project in this folder")
     init.add_argument("--name", required=True)
     init.add_argument("--approver", required=True)
+    commands.add_parser("githook", help="install the pre-commit hook in this project")
 
 
 def eval_parsers(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -113,6 +114,7 @@ def dispatch(arguments: argparse.Namespace, cwd: Path) -> int:
         "hook": lambda args: run_hook(args.event),
         "selftest": lambda _: selftest_command.selftest_command(),
         "init": lambda args: init_command.init_command(cwd, args.name, args.approver),
+        "githook": lambda _: init_command.githook_command(cwd),
     }
     if arguments.command in simple:
         return simple[arguments.command](arguments)
