@@ -5,7 +5,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from doctrine.adapters.cli.commands.check_commands import check_command
-from doctrine.adapters.cli.console import complain, say
+from doctrine.adapters.cli.console import complain, load_project, say
 from doctrine.adapters.cli.gates import (
     ci_commands,
     coverage_gate,
@@ -14,11 +14,20 @@ from doctrine.adapters.cli.gates import (
     mutation_gate,
     release_gate,
 )
+from doctrine.adapters.tools.git_repository import GitRepository
 
 Gate = Callable[[Path, str], int]
 
+
+def rules_gate(cwd: Path, _base: str) -> int:
+    """Every rule, the tests left to the coverage gate, which runs them under coverage: one run
+    of the suite, not two. A release skips the coverage gate, so its tests run here."""
+    release = release_gate.is_release(GitRepository(load_project(cwd).root))
+    return check_command(cwd, frozenset() if release else frozenset({"pytest"}))
+
+
 GATES: tuple[tuple[str, Gate], ...] = (
-    ("rules", lambda cwd, _: check_command(cwd)),
+    ("rules", rules_gate),
     ("scope", release_gate.scope_command),
     ("red-first", ci_commands.red_first_command),
     ("coverage", coverage_gate.coverage_command),

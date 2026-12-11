@@ -82,7 +82,9 @@ has to be registered for any of it to run.
 | Goalposts | `doctrine ci goalposts` | Nothing was loosened, or the approver approved this commit |
 
 `doctrine ci all --base <base>` runs every rule, then every gate above in this order, and goes on
-after a failure so one run shows everything to fix. A CI file on any platform needs only this.
+after a failure so one run shows everything to fix. A CI file on any platform needs only this. The
+suite runs once: the rules leave the tests to the coverage gate, which runs them under coverage
+(a release skips coverage, so there the rules run them).
 
 **Goalposts (what needs Omar's approval):**
 - a looser limit, or a limit removed;

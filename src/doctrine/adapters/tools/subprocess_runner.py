@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from doctrine.application.ports import ToolResult
+from doctrine.application.ports import ToolResult, ToolRunner
 from doctrine.domain.rules.table import RuleTable
 
 MODULES = {
@@ -91,3 +91,16 @@ class SubprocessRunner:
         return ToolResult(
             name=name, passed=finished.returncode == 0, output=output, exit_code=finished.returncode
         )
+
+
+@dataclass(frozen=True)
+class LeavingOut:
+    """A runner that skips the tools another step runs anyway (pytest under the coverage gate)."""
+
+    runner: ToolRunner
+    left_out: frozenset[str]
+
+    def run(self, name: str, arguments: Sequence[str]) -> ToolResult:
+        if name in self.left_out:
+            return ToolResult(name=name, passed=True, output=f"{name} left to another gate")
+        return self.runner.run(name, arguments)

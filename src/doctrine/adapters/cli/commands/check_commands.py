@@ -9,7 +9,7 @@ from doctrine.adapters.storage.evidence_log import EvidenceLog
 from doctrine.adapters.storage.metric_log import durations, record_duration
 from doctrine.adapters.storage.state_store import StateStore
 from doctrine.adapters.tools.project_environment import ProjectEnvironment, import_roots
-from doctrine.adapters.tools.subprocess_runner import SubprocessRunner, TimeLimits
+from doctrine.adapters.tools.subprocess_runner import LeavingOut, SubprocessRunner, TimeLimits
 from doctrine.application.check import CheckReport, check_python_service
 from doctrine.domain.governance.durations import time_spent
 
@@ -30,9 +30,9 @@ def report_lines(service_name: str, report: CheckReport) -> list[str]:
     return lines
 
 
-def check_command(cwd: Path) -> int:
+def check_command(cwd: Path, left_out: frozenset[str] = frozenset()) -> int:
     project = load_project(cwd)
-    runner, passed, started = runner_for(project), True, time.monotonic()
+    runner, passed, started = LeavingOut(runner_for(project), left_out), True, time.monotonic()
     for service in project.contract.services:
         if service.profile != "python":
             complain(f"{service.name}: the {service.profile} profile isn't built yet; check FAILED")
@@ -42,7 +42,8 @@ def check_command(cwd: Path) -> int:
         say("\n".join(report_lines(service.name, report)))
         passed = passed and report.passed
     state = StateStore(project.root)
-    EvidenceLog(project.root).record("check", "passed" if passed else "failed")
+    without = f"without {', '.join(sorted(left_out))}" if left_out else ""
+    EvidenceLog(project.root).record("check", "passed" if passed else "failed", detail=without)
     record_duration(project.root, "check", time.monotonic() - started)
     if passed:
         state.update(unchecked=False, stop_blocks=0)
