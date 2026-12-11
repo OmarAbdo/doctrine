@@ -91,20 +91,14 @@ def test_powershell_commands_are_judged_the_same_way() -> None:
     assert not decide_tool_use(event, READY).allowed
 
 
-def test_a_success_claim_over_unchecked_changes_cannot_end_the_turn() -> None:
-    unchecked = replace(READY, unchecked_changes=True)
-    decision = decide_stop("Search by city is fixed and works.", unchecked)
+def test_unchecked_changes_cannot_end_the_turn_whatever_was_said() -> None:
+    decision = decide_stop(replace(READY, unchecked_changes=True))
     assert not decision.allowed
     assert "doctrine check" in decision.reason
 
 
-def test_an_honest_report_over_unchecked_changes_may_end_the_turn() -> None:
-    unchecked = replace(READY, unchecked_changes=True)
-    assert decide_stop("I changed the query; it isn't checked yet.", unchecked).allowed
-
-
-def test_a_claim_after_a_passing_check_may_end_the_turn() -> None:
-    assert decide_stop("Search by city works; doctrine check passed.", READY).allowed
+def test_checked_changes_may_end_the_turn() -> None:
+    assert decide_stop(READY).allowed
 
 
 def test_outside_a_project_pushing_main_is_allowed() -> None:

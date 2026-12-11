@@ -1,0 +1,4 @@
+id = "93"
+title = "The Stop hook judges the project's state, not the words of the last message"
+kind = "feature"
+scope = ["src/doctrine/application/guard.py", "src/doctrine/adapters/claude/stop_gate.py", "src/doctrine/adapters/claude/hooks.py", "src/doctrine/domain/governance/claims.py", "docs/enforcement.md", "docs/decisions.md"]

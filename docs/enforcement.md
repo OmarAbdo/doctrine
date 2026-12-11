@@ -24,7 +24,7 @@ single gap lets a change through.
 | PreToolUse on Edit/Write/MultiEdit/NotebookEdit | Refuses edits to protected files, to `work/` and `metrics/`, without an active item, outside the item's scope, to source code before the red run of a feature/fix/restore, and to anything but restore items while the line is stopped |
 | PreToolUse on MCP tools (`mcp__*`) | Judges each by [rules/tools.toml](../rules/tools.toml): like an edit on the paths it names (the filesystem MCP server's writes), allowed (tools that read, or work on the web), or refused with a reason (GitHub MCP writes). An MCP tool the table doesn't name is refused until an approved pull request adds it (#1). Claude Code's own other tools (Read, Grep, StructuredOutput and the like) don't reach the hook (D26) |
 | PostToolUse on file edits, MCP writes included | Formats the file, lints it with the project's rules, and runs doctrine's own source rules on service code; problems go back to Claude at once |
-| Stop | Sends Claude back to work when its final message claims success over changes that no `doctrine check` has passed since (three times at most; then the turn may end and the override is recorded) |
+| Stop | Sends Claude back once when files changed since the last passing `doctrine check`, whatever its message says: run the check, or end saying what isn't verified. The second time the turn ends and that is recorded (D27) |
 
 ### The command policy (`domain/safety/command_policy.py`)
 

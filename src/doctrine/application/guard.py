@@ -4,7 +4,6 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from doctrine.domain.governance.claims import success_claims
 from doctrine.domain.safety.command_policy import CommandContext, judge_command
 from doctrine.domain.safety.protected import is_protected
 from doctrine.domain.safety.tools import ToolRule, rule_for
@@ -132,12 +131,12 @@ def decide_tool_use(event: ToolEvent, situation: Situation) -> Decision:
     return refuse(rule.reason) if rule.judge == "refuse" else ALLOW
 
 
-def decide_stop(message: str, situation: Situation) -> Decision:
-    claims = success_claims(message)
-    if situation.root is None or not claims or not situation.unchecked_changes:
+def decide_stop(situation: Situation) -> Decision:
+    """The project's state decides, not the words of the last message (Omar's decision 6): a
+    word list missed claims in other languages and caught honest ones."""
+    if situation.root is None or not situation.unchecked_changes:
         return ALLOW
     return refuse(
-        f"You claim {', '.join(sorted(set(claims)))}, but the changes since the last "
-        "passing `doctrine check` are unchecked. Run `doctrine check`, or say plainly "
-        "what isn't verified."
+        "Files changed since the last passing `doctrine check`. Run `doctrine check`, or end "
+        "the turn saying plainly what isn't verified."
     )
