@@ -1,19 +1,18 @@
 """`doctrine check` and `doctrine test`: the gate every claim of "it works" rests on."""
 
 import time
+import subprocess
 from pathlib import Path
 
 from doctrine.adapters.cli.console import complain, load_project, say, shorten
 from doctrine.adapters.storage.project_files import Project
 from doctrine.adapters.storage.evidence_log import EvidenceLog
-from doctrine.adapters.storage.metric_log import durations, record_duration
+from doctrine.adapters.storage.metric_log import record_duration
 from doctrine.adapters.storage.state_store import StateStore
+from doctrine.adapters.tools.git_repository import GitError, GitRepository, working_tree_id
 from doctrine.adapters.tools.project_environment import ProjectEnvironment, import_roots
 from doctrine.adapters.tools.subprocess_runner import LeavingOut, SubprocessRunner, TimeLimits
 from doctrine.application.check import CheckReport, check_python_service
-from doctrine.domain.governance.durations import time_spent
-
-SECONDS_PER_MINUTE = 60
 
 
 def runner_for(project: Project) -> SubprocessRunner:
@@ -46,8 +45,28 @@ def check_command(cwd: Path, left_out: frozenset[str] = frozenset()) -> int:
     EvidenceLog(project.root).record("check", "passed" if passed else "failed", detail=without)
     record_duration(project.root, "check", time.monotonic() - started)
     if passed:
-        state.update(unchecked=False, stop_blocks=0)
+        state.update(unchecked=False, stop_blocks=0, checked_tree=tree_of(project.root))
     return 0 if passed else 1
+
+
+def tree_of(root: Path) -> str:
+    """The tree a passing check judged, or "" outside a git repository."""
+    try:
+        return working_tree_id(GitRepository(root))
+    except (GitError, OSError, subprocess.CalledProcessError):
+        return ""
+
+
+def precommit_command(cwd: Path) -> int:
+    """What the pre-commit hook runs: the check, unless the last one passed on exactly the files
+    this commit holds (`doctrine check` by hand, then the commit, ran the suite twice)."""
+    project = load_project(cwd)
+    checked = str(StateStore(project.root).load().get("checked_tree", ""))
+    staged = GitRepository(project.root).git("write-tree").strip()
+    if checked and checked == staged and not StateStore(project.root).unchecked_changes():
+        say("doctrine check passed on exactly these files; not running it again.")
+        return 0
+    return check_command(cwd)
 
 
 def test_command(cwd: Path, paths: list[str]) -> int:
@@ -61,20 +80,3 @@ def test_command(cwd: Path, paths: list[str]) -> int:
     say(shorten(result.output))
     say(f"Recorded a {outcome} test run.")
     return 0 if result.passed else 1
-
-
-def minutes(seconds: float) -> str:
-    return f"{seconds / SECONDS_PER_MINUTE:.1f} min"
-
-
-def stats_command(cwd: Path) -> int:
-    """The time check and test runs took, per item: what each item cost in waiting."""
-    spent = time_spent(durations(load_project(cwd).root))
-    if not spent:
-        say("No timed runs yet: check and test runs record their duration from now on.")
-        return 0
-    for item, kinds in spent.items():
-        parts = ", ".join(f"{kind} {minutes(seconds)}" for kind, seconds in sorted(kinds.items()))
-        say(f"item {item or '(none)'}: {minutes(sum(kinds.values()))} ({parts})")
-    say(f"all items: {minutes(sum(sum(kinds.values()) for kinds in spent.values()))}")
-    return 0

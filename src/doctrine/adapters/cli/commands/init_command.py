@@ -13,8 +13,9 @@ TEMPLATE = DOCTRINE_HOME / "templates" / "python-hexagonal"
 DOCTRINE_REPOSITORY = "OmarAbdo/doctrine"
 PRE_COMMIT = (
     "#!/bin/sh\n"
-    "# Installed by doctrine init: every commit passes doctrine check first.\n"
-    "exec doctrine check\n"
+    "# Installed by doctrine init: every commit passes doctrine check first, unless the last\n"
+    "# check passed on exactly the files being committed.\n"
+    "exec doctrine precommit\n"
 )
 GIT_TIMEOUT_SECONDS = 60
 

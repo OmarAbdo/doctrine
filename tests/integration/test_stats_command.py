@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from support.projects import write
 
-from doctrine.adapters.cli.commands import check_commands
+from doctrine.adapters.cli.commands import check_commands, stats_command
 from doctrine.adapters.cli.main import main
 from doctrine.adapters.storage.metric_log import record_duration
 from doctrine.adapters.storage.state_store import StateStore
@@ -39,3 +39,10 @@ def test_stats_adds_up_the_time_of_each_item(
     out = capsys.readouterr().out
     assert "item 7: 32.0 min" in out
     assert "all items: 33.5 min" in out
+
+
+def test_stats_says_so_when_nothing_was_timed(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert stats_command.stats_command(project) == 0
+    assert "No timed runs yet" in capsys.readouterr().out

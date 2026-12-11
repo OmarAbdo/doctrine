@@ -55,7 +55,9 @@ single gap lets a change through.
 
 ## 2. The git hook
 
-`doctrine init` installs `.git/hooks/pre-commit`, which runs `doctrine check`. The hooks folder is
+`doctrine init` installs `.git/hooks/pre-commit`, which runs `doctrine precommit`: `doctrine check`,
+unless the last passing check judged exactly the files this commit holds (and nothing was edited
+since), so a check by hand and the commit don't run the suite twice. The hooks folder is
 protected, and skipping it is refused.
 
 ## 3. CI gates

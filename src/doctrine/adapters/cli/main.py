@@ -17,6 +17,7 @@ from doctrine.adapters.cli.commands import (
     item_commands,
     release_command,
     selftest_command,
+    stats_command,
 )
 from doctrine.adapters.cli.gates import (
     all_gates,
@@ -35,6 +36,7 @@ Handler = Callable[[argparse.Namespace], int]
 
 def work_parsers(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     commands.add_parser("check", help="run every rule on every service")
+    commands.add_parser("precommit", help="the pre-commit hook: check, unless already checked")
     test = commands.add_parser("test", help="run the tests and record the run as evidence")
     test.add_argument("paths", nargs="*")
     item = commands.add_parser("item", help="the one change in progress").add_subparsers(
@@ -115,10 +117,11 @@ def parser() -> argparse.ArgumentParser:
 def dispatch(arguments: argparse.Namespace, cwd: Path) -> int:
     simple: dict[str, Handler] = {
         "check": lambda _: check_commands.check_command(cwd),
+        "precommit": lambda _: check_commands.precommit_command(cwd),
         "test": lambda args: check_commands.test_command(cwd, args.paths),
         "hook": lambda args: run_hook(args.event),
         "selftest": lambda _: selftest_command.selftest_command(),
-        "stats": lambda _: check_commands.stats_command(cwd),
+        "stats": lambda _: stats_command.stats_command(cwd),
         "init": lambda args: init_command.init_command(cwd, args.name, args.approver),
         "githook": lambda _: init_command.githook_command(cwd),
     }
