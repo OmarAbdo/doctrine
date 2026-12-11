@@ -119,6 +119,8 @@ def decide_paths(event: ToolEvent, rule: ToolRule, situation: Situation) -> Deci
 
 def decide_tool_use(event: ToolEvent, situation: Situation) -> Decision:
     rule = rule_for(situation.tools, event.tool)
+    if situation.root is None and (rule is None or rule.judge == "refuse"):
+        return ALLOW  # outside a doctrine project, tools are the session's own business (D28)
     if rule is None:
         return refuse(
             f"doctrine doesn't know the tool {event.tool}. It runs once rules/tools.toml names it "

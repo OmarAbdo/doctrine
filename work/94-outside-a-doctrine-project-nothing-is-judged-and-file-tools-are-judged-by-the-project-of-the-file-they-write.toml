@@ -1,0 +1,4 @@
+id = "94"
+title = "Outside a doctrine project nothing is judged, and file tools are judged by the project of the file they write"
+kind = "feature"
+scope = ["src/doctrine/domain/safety/command_policy.py", "src/doctrine/application/guard.py", "src/doctrine/adapters/claude/hooks.py", "docs/enforcement.md", "docs/decisions.md"]

@@ -22,11 +22,11 @@ def hook(
     return code, captured.out, captured.err
 
 
-def test_a_skipped_hook_is_refused_everywhere(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+def test_a_skipped_hook_is_refused_in_a_project(
+    project: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     event = {
-        "cwd": str(tmp_path),
+        "cwd": str(project),
         "tool_name": "Bash",
         "tool_input": {"command": "git commit --no-verify -m quick"},
     }

@@ -287,3 +287,19 @@ decision here, keeping the old one struck through below it.
   passes (a turn that only asks a question would be trapped).
 - **Cost:** one more round in a turn that ends with unchecked changes.
 - **Where:** `application/guard.py` (`decide_stop`), `adapters/claude/stop_gate.py`.
+
+## D28. Doctrine governs its own projects, not everything Claude Code does on the PC
+
+- **When, who:** 2026-12-10, Omar (decision 5 in the review of doctrine).
+- **What:** a call is judged in the project around the session's folder; a file tool in the
+  project around the file it writes. Outside any doctrine project only doctrine's own installed
+  files are protected: the command policy's other rules, unknown MCP tools and the tools the table
+  refuses all pass.
+- **Why:** Omar: doctrine's control belongs on its projects, so apps like Hunter and Agency
+  Scanner, which call Claude from folders of their own, run freely. Judging file tools by their
+  target keeps a session started elsewhere from changing a project without its rules.
+- **Rejected:** skipping every session outside a project, files included (D26 rejected it: a
+  session started elsewhere would escape).
+- **Cost:** outside a project, force pushes, credential reads and merges through gh or tea pass;
+  a shell command from outside that writes into a project is caught only by CI.
+- **Where:** `domain/safety/command_policy.py`, `application/guard.py`, `adapters/claude/hooks.py`.

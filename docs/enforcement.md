@@ -15,6 +15,10 @@ single gap lets a change through.
 **Where:** `C:\Program Files\ClaudeCode\managed-settings.json` (admin-owned,
 `allowManagedHooksOnly`) runs `python -I -m doctrine hook <event>` from the current release.
 **Code:** `src/doctrine/adapters/claude/` and `src/doctrine/application/guard.py`.
+**Where it applies (D28):** a call is judged in the project around the session's folder, and a
+file tool in the project around the file it writes. Outside any doctrine project nothing is judged
+but doctrine's own installed files, so apps that call Claude (Hunter's `claude -p`) and other work
+on the PC run freely.
 
 | Event | What it does |
 |---|---|

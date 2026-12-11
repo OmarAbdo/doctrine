@@ -175,8 +175,9 @@ def judge_command(command: str, context: CommandContext) -> Verdict:
 
 
 def judge_segment(command: str, context: CommandContext) -> Verdict:
-    """The rules that hold everywhere, then, inside a doctrine project, those protecting main."""
-    rules = (*RULES, *PROJECT_RULES) if context.in_project else RULES
+    """Inside a doctrine project: the rules, those protecting main, and guarded files."""
+    # Outside a doctrine project only its own installed files are judged (decision 5, D28).
+    rules = (*RULES, *PROJECT_RULES) if context.in_project else ()
     for rule, pattern, advice in rules:
         if pattern.search(command):
             return Verdict(allowed=False, rule=rule, reason=f"Refused ({rule}): {advice}.")
