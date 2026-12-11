@@ -48,6 +48,39 @@ def changed_modules(project: Project, git: GitRepository, base: str) -> Iterator
             yield ChangedModule(path=path, source=source, lines=lines)
 
 
+def every_module(project: Project) -> Iterator[ChangedModule]:
+    """Every domain and application module as it is now, each of its lines open to mutants."""
+    paths = sorted(
+        file.relative_to(project.root).as_posix()
+        for service in project.contract.services
+        for file in (project.root / service.path).rglob("*.py")
+    )
+    for path in paths:
+        if mutable(project, path):
+            source = (project.root / path).read_text(encoding="utf-8")
+            yield ChangedModule(path, source, frozenset(range(1, source.count("\n") + 2)))
+
+
+def dotted_name(project: Project, path: str) -> str:
+    for service in project.contract.services:
+        prefix = service.path.rstrip("/") + "/"
+        if path.startswith(prefix):
+            inner = path.removeprefix(prefix).removesuffix(".py").replace("/", ".")
+            return f"{service.package}.{inner}"
+    return path
+
+
+def unit_tests_of(project: Project, path: str) -> list[str]:
+    """The unit tests that import the module: a mutant there can only be caught by them."""
+    name = dotted_name(project, path)
+    return sorted(
+        file.relative_to(project.root).as_posix()
+        for service in project.contract.services
+        for file in (project.root / service.tests / "unit").rglob("test_*.py")
+        if name in file.read_text(encoding="utf-8")
+    )
+
+
 class MutantTrial:
     """A copy of the project in which one mutant at a time replaces its module."""
 
@@ -68,12 +101,12 @@ class MutantTrial:
         limits = TimeLimits.from_rules(self.project.rules)
         return SubprocessRunner(self.copy, import_roots(self.project, self.copy), python, limits)
 
-    def tests_fail(self, path: str, mutated: str) -> bool:
-        """Whether the unit tests catch this mutant of `path`."""
+    def tests_fail(self, path: str, mutated: str, tests: list[str] | None = None) -> bool:
+        """Whether the unit tests (or the given ones) catch this mutant of `path`."""
         target = self.copy / path
         original = target.read_text(encoding="utf-8")
         target.write_text(mutated, encoding="utf-8")
-        unit = sorted(
+        unit = tests or sorted(
             {f"{service.tests.rstrip('/')}/unit" for service in self.project.contract.services}
         )
         try:

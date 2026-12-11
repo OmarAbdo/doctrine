@@ -1,0 +1,4 @@
+id = "90"
+title = "doctrine audit mutation runs every mutant of the existing domain and application code, module by module, and resumes"
+kind = "feature"
+scope = ["src/doctrine/adapters/tools/mutation_trial.py", "src/doctrine/adapters/storage/audit_results.py", "src/doctrine/adapters/cli/gates/mutation_gate.py", "src/doctrine/adapters/cli/main.py", "docs/code-quality.md"]

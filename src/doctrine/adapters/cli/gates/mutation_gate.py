@@ -6,9 +6,17 @@ from pathlib import Path
 
 from doctrine.adapters.cli.console import complain, load_project, say
 from doctrine.adapters.cli.gates.release_gate import RELEASE_LEFT_TO_ITEMS, is_release
+from doctrine.adapters.storage.audit_results import audited, fingerprint, record_audit
 from doctrine.adapters.tools.git_repository import GitRepository
-from doctrine.adapters.tools.mutation_trial import MutantTrial, changed_modules
-from doctrine.application.mutation import run_mutants
+from doctrine.adapters.tools.mutation_trial import (
+    MutantTrial,
+    changed_modules,
+    every_module,
+    unit_tests_of,
+)
+from doctrine.application.mutation import ChangedModule, MutationReport, run_mutants
+
+EVERY_MUTANT = 10**9  # the audit samples nothing
 
 
 def mutation_command(cwd: Path, base: str) -> int:
@@ -34,3 +42,37 @@ def mutation_command(cwd: Path, base: str) -> int:
         complain(f"  survived: {survivor}")
     complain("The tests don't notice these changes: assert what the changed code does.")
     return 1
+
+
+def audited_module(
+    trial: MutantTrial, module: ChangedModule, done: dict[tuple[str, str], MutationReport]
+) -> tuple[MutationReport, bool]:
+    """The module's result, from an earlier run when its content hasn't changed since."""
+    earlier = done.get((module.path, fingerprint(module.source)))
+    if earlier is not None:
+        return earlier, True
+    tests = unit_tests_of(trial.project, module.path)
+    report = run_mutants(
+        [module], EVERY_MUTANT, lambda path, source: trial.tests_fail(path, source, tests)
+    )
+    record_audit(trial.project.root, module.path, module.source, report)
+    return report, False
+
+
+def audit_command(cwd: Path) -> int:
+    """Every mutant of every domain and application module as it is now (#33's sibling: the gate
+    only sees changed lines). Long on a big project; a second run resumes."""
+    project = load_project(cwd)
+    done, survivors = audited(project.root), 0
+    with MutantTrial(project) as trial:
+        for module in every_module(project):
+            report, before = audited_module(trial, module, done)
+            survivors += len(report.survivors)
+            if report.total:
+                killed = report.total - len(report.survivors)
+                note = " (audited before)" if before else ""
+                say(f"{module.path}: {killed} of {report.total} killed{note}")
+            for survivor in report.survivors:
+                say(f"  survived: {survivor}")
+    say(f"{survivors} mutants survived: each needs an assertion that would notice it.")
+    return 1 if survivors else 0

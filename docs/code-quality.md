@@ -106,6 +106,11 @@ Folders inside each part are grouped by responsibility, at most 10 modules each.
   At least 70% must be caught. Each survivor is named (`file:line what changed`): write the
   assertion that would have caught it. On doctrine's own last nine merges it caught 25 of 30 in
   about a minute.
+- **Audited: all the code, not one change.** `doctrine audit mutation` runs every mutant of every
+  domain and application module as it is now, each against the unit tests that import that module,
+  and names the survivors per module. It keeps its results in `.doctrine/mutation-audit.jsonl`,
+  keyed by each module's content, so a long audit resumes where it stopped and a changed module is
+  audited again. Use it on code that was merged without the gate.
 
 ## Proof of the rules themselves
 

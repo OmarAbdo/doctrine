@@ -77,6 +77,10 @@ def eval_parsers(commands: argparse._SubParsersAction[argparse.ArgumentParser]) 
         dest="action", required=True
     )
     release.add_parser("publish", help="send Gitea's merged main and its tag to GitHub")
+    audit = commands.add_parser("audit", help="checks over all the code, not one change")
+    audit.add_subparsers(dest="action", required=True).add_parser(
+        "mutation", help="every mutant of the domain and application code; resumes"
+    )
 
 
 def ci_parsers(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -141,6 +145,7 @@ def dispatch(arguments: argparse.Namespace, cwd: Path) -> int:
         ("ci", "description"): lambda _: description_gate.description_command(),
         ("ci", "evals"): lambda args: eval_gate.evals_command(cwd, args.base),
         ("ci", "mutation"): lambda args: mutation_gate.mutation_command(cwd, args.base),
+        ("audit", "mutation"): lambda _: mutation_gate.audit_command(cwd),
     }
     action = str(getattr(arguments, "action", None) or getattr(arguments, "gate", ""))
     return actions[(str(arguments.command), action)](arguments)
