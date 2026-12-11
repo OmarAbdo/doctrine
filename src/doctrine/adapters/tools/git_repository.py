@@ -115,3 +115,10 @@ def working_tree_id(repository: GitRepository) -> str:
                 check=True,
             ).stdout.strip()
     return tree
+
+
+def leave_the_hooks_repository(repository: GitRepository) -> None:
+    """Drops the variables git hands a hook to name its repository (GIT_INDEX_FILE for pre-commit),
+    so the tools and tests started next don't carry them into repositories of their own."""
+    for name in repository.git("rev-parse", "--local-env-vars").split():
+        os.environ.pop(name, None)

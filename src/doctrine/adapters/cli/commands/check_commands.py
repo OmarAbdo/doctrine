@@ -9,7 +9,12 @@ from doctrine.adapters.storage.project_files import Project
 from doctrine.adapters.storage.evidence_log import EvidenceLog
 from doctrine.adapters.storage.metric_log import record_duration
 from doctrine.adapters.storage.state_store import StateStore
-from doctrine.adapters.tools.git_repository import GitError, GitRepository, working_tree_id
+from doctrine.adapters.tools.git_repository import (
+    GitError,
+    GitRepository,
+    leave_the_hooks_repository,
+    working_tree_id,
+)
 from doctrine.adapters.tools.project_environment import ProjectEnvironment, import_roots
 from doctrine.adapters.tools.subprocess_runner import LeavingOut, SubprocessRunner, TimeLimits
 from doctrine.application.check import CheckReport, check_python_service
@@ -61,11 +66,13 @@ def precommit_command(cwd: Path) -> int:
     """What the pre-commit hook runs: the check, unless the last one passed on exactly the files
     this commit holds (`doctrine check` by hand, then the commit, ran the suite twice)."""
     project = load_project(cwd)
+    repository = GitRepository(project.root)
     checked = str(StateStore(project.root).load().get("checked_tree", ""))
-    staged = GitRepository(project.root).git("write-tree").strip()
+    staged = repository.git("write-tree").strip()
     if checked and checked == staged and not StateStore(project.root).unchecked_changes():
         say("doctrine check passed on exactly these files; not running it again.")
         return 0
+    leave_the_hooks_repository(repository)
     return check_command(cwd)
 
 

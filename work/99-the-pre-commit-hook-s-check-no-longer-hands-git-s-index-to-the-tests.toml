@@ -1,0 +1,4 @@
+id = "99"
+title = "The pre-commit hook's check no longer hands git's index to the tests"
+kind = "fix"
+scope = ["src/doctrine/adapters/cli/commands/check_commands.py", "src/doctrine/adapters/tools/git_repository.py", ".gitignore"]
