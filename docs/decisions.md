@@ -303,3 +303,18 @@ decision here, keeping the old one struck through below it.
 - **Cost:** outside a project, force pushes, credential reads and merges through gh or tea pass;
   a shell command from outside that writes into a project is caught only by CI.
 - **Where:** `domain/safety/command_policy.py`, `application/guard.py`, `adapters/claude/hooks.py`.
+
+## D29. A project chooses who merges an item: CI, or the approver
+
+- **When, who:** 2026-12-10, Omar (decision 2 in the review of doctrine; #10).
+- **What:** `[merge] mode` in `doctrine.toml`, `approval` by default. In `auto`, a CI job after
+  the gates squash-merges an item's pull request through Gitea's API at the commit the gates
+  passed on. Epics and releases are always merged by Omar.
+- **Why:** Omar reviews some projects closely and lets others run; one setting switches between
+  the two without changing doctrine.
+- **How it stays safe:** turning auto on is a goalpost; the job runs the base branch's code and
+  reads the base's mode, never the pull request's, because its token can write.
+- **Cost:** in auto, Gitea's branch rule must not require an approval, so a change merges unseen
+  once its gates pass.
+- **Where:** `domain/governance/merging.py`, `adapters/cli/gates/merge_gate.py`, the `merge` job
+  in `.github/workflows/self.yml`.

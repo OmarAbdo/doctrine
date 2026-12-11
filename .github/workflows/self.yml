@@ -53,3 +53,38 @@ jobs:
           doctrine ci description --base origin/${{ github.event.pull_request.base.ref }}
           doctrine ci evals --base origin/${{ github.event.pull_request.base.ref }}
           doctrine ci goalposts --base origin/${{ github.event.pull_request.base.ref }}
+
+  # After every gate passed: in merge mode auto, an item's pull request is merged by CI; in
+  # approval mode this says so and leaves it to the approver. Its own job, so the required check
+  # above has finished when Gitea is asked to merge. It runs the base branch's code and reads the
+  # base's merge mode, never the pull request's, since it holds a token that can write.
+  merge:
+    needs: self
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+      - uses: actions/setup-python@v5
+        if: github.server_url == 'https://github.com'
+        with:
+          python-version: "3.13"
+      - name: A job environment from the PC's own Python (Gitea's runner, host mode)
+        if: github.server_url != 'https://github.com'
+        run: |
+          python -m venv "$RUNNER_TEMP/doctrine-merge"
+          echo "$RUNNER_TEMP/doctrine-merge/Scripts" >> "$GITHUB_PATH"
+      - name: Install doctrine (it needs nothing else)
+        run: python -m pip install --no-deps -e .
+      - name: Merge the item if the project's merge mode is auto
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: doctrine ci merge --base origin/${{ github.event.pull_request.base.ref }}

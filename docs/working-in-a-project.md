@@ -60,6 +60,21 @@ gh pr create --title "<the item's title>" --body-file body.md
 proves. Write "Nothing" only when everything ran. CI runs the gates (docs/enforcement.md). When
 they pass and Omar approves the commit, it merges itself. Claude never merges.
 
+**Who merges: `[merge] mode`.** In `doctrine.toml`:
+
+```toml
+[merge]
+mode = "approval"   # or "auto"
+```
+
+- **approval** (the default): Omar merges each pull request by hand.
+- **auto:** on Gitea, CI's `merge` job squash-merges an item's pull request once every gate
+  passed on its latest commit (`doctrine ci merge`). An epic into develop, and develop into main,
+  are still merged by Omar.
+- Turning auto on needs Omar's approval (the goalposts gate); turning it off is free.
+- In auto, the branch rule must require the `self` check and no approval, or Gitea refuses the
+  merge and the job says why.
+
 **7. Review feedback.** `doctrine item resume <id>` switches back to the item's branch and makes it
 active again. Change, check and `doctrine item done` again, then push to the same branch.
 

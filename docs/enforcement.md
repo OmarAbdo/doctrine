@@ -116,6 +116,9 @@ and goalposts run as for an item. **Code:** `adapters/cli/gates/release_gate.py`
   approvals dismissed), admins included, linear history, no force pushes.
 - **`merge.yml`** (or the project's `doctrine-merge.yml`) squash-merges an `item/*` pull request
   once its gates passed on that exact commit.
+- **On Gitea,** the `merge` job after the gates runs `doctrine ci merge` from the base branch's
+  code: in merge mode auto it squash-merges an item's pull request at the commit its gates passed
+  on; in approval mode Omar merges (docs/working-in-a-project.md, "Who merges").
 - **`approval.yml`** (`doctrine-approval.yml` in projects) re-runs the failed check when Omar
   approves, so each commit has one check.
 

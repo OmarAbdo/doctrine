@@ -25,6 +25,7 @@ from doctrine.adapters.cli.gates import (
     coverage_gate,
     description_gate,
     eval_gate,
+    merge_gate,
     mutation_gate,
     release_gate,
 )
@@ -98,6 +99,7 @@ def ci_parsers(commands: argparse._SubParsersAction[argparse.ArgumentParser]) ->
             "mutation",
             "description",
             "evals",
+            "merge",
         ],
     )
     gates.add_argument("--base", required=True)
@@ -148,6 +150,7 @@ def dispatch(arguments: argparse.Namespace, cwd: Path) -> int:
         ("ci", "description"): lambda _: description_gate.description_command(),
         ("ci", "evals"): lambda args: eval_gate.evals_command(cwd, args.base),
         ("ci", "mutation"): lambda args: mutation_gate.mutation_command(cwd, args.base),
+        ("ci", "merge"): lambda _: merge_gate.merge_command(cwd),
         ("audit", "mutation"): lambda _: mutation_gate.audit_command(cwd),
     }
     action = str(getattr(arguments, "action", None) or getattr(arguments, "gate", ""))

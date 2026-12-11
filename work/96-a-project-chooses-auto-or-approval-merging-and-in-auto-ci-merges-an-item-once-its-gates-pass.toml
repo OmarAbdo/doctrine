@@ -1,0 +1,4 @@
+id = "96"
+title = "A project chooses auto or approval merging, and in auto CI merges an item once its gates pass"
+kind = "feature"
+scope = ["src/doctrine/domain/governance/contract.py", "src/doctrine/domain/governance/goalposts.py", "src/doctrine/domain/governance/merging.py", "src/doctrine/adapters/cli/gates/merge_gate.py", "src/doctrine/adapters/cli/main.py", ".github/workflows/self.yml", "docs/working-in-a-project.md", "docs/decisions.md", "docs/enforcement.md"]
