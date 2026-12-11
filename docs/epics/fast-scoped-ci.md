@@ -43,11 +43,48 @@ Each item starts with a failing test or a failing self-test case.
   (#52, after the epic).
 
 ### 2. Speed
+
+An item's tests should cost what its change touches, not what the suite holds; the whole suite
+runs once per epic (#72, #73, #74). Agreed with Omar on 2026-12-11.
+
+**Measured on doctrine, 2026-12-11** (4 cores, 8 threads):
+- The suite ran about 4 times per item: 2 checks by hand, then `doctrine check` and the coverage
+  gate in CI. CI took 5 to 10 minutes per item, 1.5 of them building its environment.
+- One serial run took 304 s: the 312 unit tests under 1 s together, the 168 integration tests
+  the rest. The 40 slowest tests took 80% of it.
+- In parallel: 151 s with 4 workers, 121 s with 6, 121 to 140 s with 8; serial runs took 347 to
+  467 s on the same afternoon. Every test passed unchanged.
+
+**Done:**
 - 2.1 The pre-commit hook skips the suite when the last passing check covered the same files;
   `doctrine hooks install` writes the hook into existing projects and doctrine itself (#29).
-- 2.2 `doctrine check --quick`: lint, types and the tests that import the changed modules.
-- 2.3 `doctrine ci all` runs the tests once, under coverage, for the rules and coverage gates.
-- 2.4 Parallel tests (pytest-xdist), if 0.1's numbers say it pays.
+- 2.2 `doctrine ci all` runs the tests once, under coverage, for the rules and coverage gates.
+
+**Next, in this order, one item at a time, each released when it speeds up the next:**
+- 2.3 Doctrine's own CI runs `doctrine ci all`, so the suite runs once instead of twice; it keeps
+  its environment between runs while `requirements/tools.txt` is unchanged. The Gitea runner runs
+  at low priority, and everything it starts inherits that.
+- 2.4 Parallel tests (pytest-xdist): 4 workers by default, the number set in `doctrine.toml`; a
+  marker for tests that must run alone; coverage measured across the workers. Normal priority on
+  the PC, where someone waits for the result.
+- 2.5 `doctrine test` and `doctrine check` run only the affected tests: pytest-testmon records the
+  code each test ran, and doctrine records the files each test read. A test that passed on
+  unchanged code doesn't run again, so a check after a green `doctrine test` runs almost none.
+  `--full` runs them all; the evidence log says which ran. This loosens a gate: the decision goes
+  into `docs/decisions.md` with the item.
+- 2.6 An item's CI runs only the affected tests, from a record kept on the runner.
+- 2.7 `doctrine item start` refuses a new item while an earlier item's CI is red, unless it is the
+  fix. It reads the commit statuses from Gitea with a read-only token Omar creates.
+- 2.8 An epic holds at most a set number of items, from `rules.toml`; `doctrine item start`
+  refuses the next one.
+- 2.9 An epic's pull request into develop, and a release, run the whole suite. When it fails,
+  doctrine runs the failing tests on each merge into the epic and names the item that broke them.
+- 2.10 A workflow started by hand runs the whole suite on any branch.
+
+**Accepted risk:** a break that selection misses is found by the epic's pull request at the latest.
+Small epics (2.8) keep the search short.
+**Rejected:** a time budget for the whole suite; a full run after every merge into an epic; a full
+run at night.
 
 ### 3. Doctrine governs its projects only
 - 3.1 Outside a doctrine project nothing is judged; file tools are judged by the file they write.

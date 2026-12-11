@@ -1,0 +1,4 @@
+id = "98"
+title = "The epic's speed phase: tests that keep up as a project grows"
+kind = "chore"
+scope = ["docs/epics/**"]
