@@ -17,7 +17,8 @@ def test_every_gate_of_doctrine_ci_is_in_all() -> None:
     gates = next(action for action in parser()._actions if action.dest == "command")
     ci = gates.choices["ci"]
     choices = next(action.choices for action in ci._actions if action.dest == "gate")
-    assert set(choices) - {"all"} == {name for name, _ in all_gates.GATES} - {"rules"}
+    # `ci merge` acts after the gates passed; it isn't one of them.
+    assert set(choices) - {"all", "merge"} == {name for name, _ in all_gates.GATES} - {"rules"}
     assert all_gates.GATES[0][0] == "rules"
 
 

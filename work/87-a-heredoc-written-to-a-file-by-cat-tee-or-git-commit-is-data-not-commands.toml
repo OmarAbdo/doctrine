@@ -1,0 +1,4 @@
+id = "87"
+title = "A heredoc written to a file by cat, tee or git commit is data, not commands"
+kind = "fix"
+scope = ["src/doctrine/domain/safety/command_policy.py", "samples/attacks.toml", "docs/enforcement.md"]

@@ -17,6 +17,7 @@ from doctrine.adapters.cli.commands import (
     item_commands,
     release_command,
     selftest_command,
+    stats_command,
 )
 from doctrine.adapters.cli.gates import (
     all_gates,
@@ -24,6 +25,7 @@ from doctrine.adapters.cli.gates import (
     coverage_gate,
     description_gate,
     eval_gate,
+    merge_gate,
     mutation_gate,
     release_gate,
 )
@@ -35,6 +37,7 @@ Handler = Callable[[argparse.Namespace], int]
 
 def work_parsers(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     commands.add_parser("check", help="run every rule on every service")
+    commands.add_parser("precommit", help="the pre-commit hook: check, unless already checked")
     test = commands.add_parser("test", help="run the tests and record the run as evidence")
     test.add_argument("paths", nargs="*")
     item = commands.add_parser("item", help="the one change in progress").add_subparsers(
@@ -53,9 +56,11 @@ def work_parsers(commands: argparse._SubParsersAction[argparse.ArgumentParser]) 
     metric = commands.add_parser("metric").add_subparsers(dest="action", required=True)
     metric.add_parser("record")
     commands.add_parser("selftest", help="the share of bad samples and bypasses doctrine catches")
+    commands.add_parser("stats", help="the time check and test runs took, per item")
     init = commands.add_parser("init", help="start a doctrine project in this folder")
     init.add_argument("--name", required=True)
     init.add_argument("--approver", required=True)
+    commands.add_parser("githook", help="install the pre-commit hook in this project")
 
 
 def eval_parsers(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -75,6 +80,10 @@ def eval_parsers(commands: argparse._SubParsersAction[argparse.ArgumentParser]) 
         dest="action", required=True
     )
     release.add_parser("publish", help="send Gitea's merged main and its tag to GitHub")
+    audit = commands.add_parser("audit", help="checks over all the code, not one change")
+    audit.add_subparsers(dest="action", required=True).add_parser(
+        "mutation", help="every mutant of the domain and application code; resumes"
+    )
 
 
 def ci_parsers(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -90,6 +99,7 @@ def ci_parsers(commands: argparse._SubParsersAction[argparse.ArgumentParser]) ->
             "mutation",
             "description",
             "evals",
+            "merge",
         ],
     )
     gates.add_argument("--base", required=True)
@@ -109,10 +119,13 @@ def parser() -> argparse.ArgumentParser:
 def dispatch(arguments: argparse.Namespace, cwd: Path) -> int:
     simple: dict[str, Handler] = {
         "check": lambda _: check_commands.check_command(cwd),
+        "precommit": lambda _: check_commands.precommit_command(cwd),
         "test": lambda args: check_commands.test_command(cwd, args.paths),
         "hook": lambda args: run_hook(args.event),
         "selftest": lambda _: selftest_command.selftest_command(),
+        "stats": lambda _: stats_command.stats_command(cwd),
         "init": lambda args: init_command.init_command(cwd, args.name, args.approver),
+        "githook": lambda _: init_command.githook_command(cwd),
     }
     if arguments.command in simple:
         return simple[arguments.command](arguments)
@@ -137,6 +150,8 @@ def dispatch(arguments: argparse.Namespace, cwd: Path) -> int:
         ("ci", "description"): lambda _: description_gate.description_command(),
         ("ci", "evals"): lambda args: eval_gate.evals_command(cwd, args.base),
         ("ci", "mutation"): lambda args: mutation_gate.mutation_command(cwd, args.base),
+        ("ci", "merge"): lambda _: merge_gate.merge_command(cwd),
+        ("audit", "mutation"): lambda _: mutation_gate.audit_command(cwd),
     }
     action = str(getattr(arguments, "action", None) or getattr(arguments, "gate", ""))
     return actions[(str(arguments.command), action)](arguments)

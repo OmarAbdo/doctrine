@@ -136,6 +136,8 @@ decision here, keeping the old one struck through below it.
 
 ## D15. Honest claims at the end of a turn
 
+- **Replaced by D27:** the word list missed claims in other languages and was a guess.
+
 - **What:** when Claude's final message claims success ("fixed", "verified", "passes") while the
   changes since the last passing `doctrine check` are unchecked, the Stop hook sends it back to
   work. After three refusals in a row the turn may end, and the override is recorded as evidence.
@@ -271,3 +273,48 @@ decision here, keeping the old one struck through below it.
 - **Cost:** a future built-in Claude Code tool that writes files isn't judged until it's added to
   the matcher. Built-in tools are few and their changes are announced.
 - **Where:** `policy/managed-settings.template.json`, `rules/tools.toml`.
+
+## D27. The Stop hook judges the project's state, not the words of the last message
+
+- **When, who:** 2026-12-10, Omar (decision 6 in the review of doctrine), replacing D15.
+- **What:** when files changed since the last passing `doctrine check`, the end of a turn sends
+  Claude back once, whatever its message says: to run the check, or to end saying plainly what
+  isn't verified. The second time (Claude Code marks it `stop_hook_active`) the turn ends, and the
+  ending is recorded as evidence.
+- **Why:** D15 looked for twelve English words of success. "اشتغل وكله تمام" passed, and Omar
+  found any word or phrase test a matter of chance. The state is certain.
+- **Rejected:** looking for a "Not verified" section (still words); blocking until the check
+  passes (a turn that only asks a question would be trapped).
+- **Cost:** one more round in a turn that ends with unchecked changes.
+- **Where:** `application/guard.py` (`decide_stop`), `adapters/claude/stop_gate.py`.
+
+## D28. Doctrine governs its own projects, not everything Claude Code does on the PC
+
+- **When, who:** 2026-12-10, Omar (decision 5 in the review of doctrine).
+- **What:** a call is judged in the project around the session's folder; a file tool in the
+  project around the file it writes. Outside any doctrine project only doctrine's own installed
+  files are protected: the command policy's other rules, unknown MCP tools and the tools the table
+  refuses all pass.
+- **Why:** Omar: doctrine's control belongs on its projects, so apps like Hunter and Agency
+  Scanner, which call Claude from folders of their own, run freely. Judging file tools by their
+  target keeps a session started elsewhere from changing a project without its rules.
+- **Rejected:** skipping every session outside a project, files included (D26 rejected it: a
+  session started elsewhere would escape).
+- **Cost:** outside a project, force pushes, credential reads and merges through gh or tea pass;
+  a shell command from outside that writes into a project is caught only by CI.
+- **Where:** `domain/safety/command_policy.py`, `application/guard.py`, `adapters/claude/hooks.py`.
+
+## D29. A project chooses who merges an item: CI, or the approver
+
+- **When, who:** 2026-12-10, Omar (decision 2 in the review of doctrine; #10).
+- **What:** `[merge] mode` in `doctrine.toml`, `approval` by default. In `auto`, a CI job after
+  the gates squash-merges an item's pull request through Gitea's API at the commit the gates
+  passed on. Epics and releases are always merged by Omar.
+- **Why:** Omar reviews some projects closely and lets others run; one setting switches between
+  the two without changing doctrine.
+- **How it stays safe:** turning auto on is a goalpost; the job runs the base branch's code and
+  reads the base's mode, never the pull request's, because its token can write.
+- **Cost:** in auto, Gitea's branch rule must not require an approval, so a change merges unseen
+  once its gates pass.
+- **Where:** `domain/governance/merging.py`, `adapters/cli/gates/merge_gate.py`, the `merge` job
+  in `.github/workflows/self.yml`.

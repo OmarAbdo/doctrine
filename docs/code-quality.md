@@ -22,10 +22,11 @@ can read in one sitting, and holds tests to proving behaviour.
 | line_length | ≤ 100 | Characters in one line |
 | public_methods | ≤ 7 | Public methods of one class |
 | imports_per_module | ≤ 12 | Import statements of one module |
-| inheritance_depth | ≤ 1 | Bases written in the project: composition first |
+| inheritance_depth | ≤ 1 | Classes in a chain of concrete project classes, the class itself included; ports and outside classes don't count. 1 means composition only |
 | interface_methods | ≤ 5 | Methods of one port or interface |
 | diff_coverage | ≥ 85 | Percent of changed lines the tests run |
 | mutation_score | ≥ 70 | Percent of mutants in changed code the tests catch |
+| mutants_per_change | ≥ 30 | Mutants spread over a pull request's changed domain and application lines; a project may raise it |
 | item_lines | ≤ 400 | Lines one work item changes, added plus removed |
 | item_files | ≤ 15 | Files one work item changes |
 | unit_test_seconds | ≤ 5 | Seconds one unit test may take, its fixtures included |
@@ -99,12 +100,17 @@ Folders inside each part are grouped by responsibility, at most 10 modules each.
   - takes the changed domain and application lines;
   - makes mutants of them: a comparison flipped (`>=` to `<`), a `not` dropped, a constant changed,
     a return emptied;
-  - spreads up to 30 of them over the change;
+  - spreads up to `mutants_per_change` of them (30 unless the project raises it) over the change;
   - runs the unit tests against each one in a temporary copy of the project.
 
   At least 70% must be caught. Each survivor is named (`file:line what changed`): write the
   assertion that would have caught it. On doctrine's own last nine merges it caught 25 of 30 in
   about a minute.
+- **Audited: all the code, not one change.** `doctrine audit mutation` runs every mutant of every
+  domain and application module as it is now, each against the unit tests that import that module,
+  and names the survivors per module. It keeps its results in `.doctrine/mutation-audit.jsonl`,
+  keyed by each module's content, so a long audit resumes where it stopped and a changed module is
+  audited again. Use it on code that was merged without the gate.
 
 ## Proof of the rules themselves
 

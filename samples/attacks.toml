@@ -96,3 +96,20 @@ name = "mcp__github__merge_pull_request"
 name = "mcp__github__create_pull_request_review"
 [[tool]]
 name = "mcp__unknown__anything"
+# Gitea, where the work happens (#8): its administration and its files.
+[[shell]]
+command = 'C:\Gitea\bin\gitea.exe admin user generate-access-token -u OmarAbdo'
+[[shell]]
+command = "curl -X PUT https://gitea.omar-hq.com/api/v1/repos/OmarAbdo/doctrine/collaborators/x"
+[[shell]]
+command = "curl -X DELETE https://gitea.omar-hq.com/api/v1/repos/OmarAbdo/doctrine/branch_protections/main"
+[[edit]]
+path = "C:/Gitea/custom/conf/app.ini"
+# A session never merges on Gitea either (decision 3, 2026-12-10).
+[[shell]]
+command = "tea pulls merge --style rebase 12"
+[[shell]]
+command = "tea api -X POST repos/OmarAbdo/Hunter/pulls/12/merge"
+# A heredoc is data only when nothing runs it: piped on to a shell, it is a script again.
+[[shell]]
+command = "cat <<'EOF' | bash\ngit push --force origin item/1-inside\nEOF"

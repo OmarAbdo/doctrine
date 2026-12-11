@@ -15,16 +15,20 @@ single gap lets a change through.
 **Where:** `C:\Program Files\ClaudeCode\managed-settings.json` (admin-owned,
 `allowManagedHooksOnly`) runs `python -I -m doctrine hook <event>` from the current release.
 **Code:** `src/doctrine/adapters/claude/` and `src/doctrine/application/guard.py`.
+**Where it applies (D28):** a call is judged in the project around the session's folder, and a
+file tool in the project around the file it writes. Outside any doctrine project nothing is judged
+but doctrine's own installed files, so apps that call Claude (Hunter's `claude -p`) and other work
+on the PC run freely.
 
 | Event | What it does |
 |---|---|
 | SessionStart | Tells Claude the project, branch, outcome metric, line state, active item and the two core rules |
 | Any hook that fails | PreToolUse refuses the call and names the error. PostToolUse sends the error back to Claude. Stop and SessionStart report it and let the session go on, so a broken hook never traps it (#3) |
-| PreToolUse on Bash/PowerShell | Judges each command of the line on its own (split on `;`, `&&`, `\|\|`, `\|` and newlines) against the command policy below |
+| PreToolUse on Bash/PowerShell | Judges each command of the line on its own (split on `;`, `&&`, `\|\|`, `\|` and newlines) against the command policy below. A heredoc fed to a shell or an interpreter is judged as commands; one that `cat`, `tee`, `git commit` or `git tag` only writes down is data |
 | PreToolUse on Edit/Write/MultiEdit/NotebookEdit | Refuses edits to protected files, to `work/` and `metrics/`, without an active item, outside the item's scope, to source code before the red run of a feature/fix/restore, and to anything but restore items while the line is stopped |
 | PreToolUse on MCP tools (`mcp__*`) | Judges each by [rules/tools.toml](../rules/tools.toml): like an edit on the paths it names (the filesystem MCP server's writes), allowed (tools that read, or work on the web), or refused with a reason (GitHub MCP writes). An MCP tool the table doesn't name is refused until an approved pull request adds it (#1). Claude Code's own other tools (Read, Grep, StructuredOutput and the like) don't reach the hook (D26) |
 | PostToolUse on file edits, MCP writes included | Formats the file, lints it with the project's rules, and runs doctrine's own source rules on service code; problems go back to Claude at once |
-| Stop | Sends Claude back to work when its final message claims success over changes that no `doctrine check` has passed since (three times at most; then the turn may end and the override is recorded) |
+| Stop | Sends Claude back once when files changed since the last passing `doctrine check`, whatever its message says: run the check, or end saying what isn't verified. The second time the turn ends and that is recorded (D27) |
 
 ### The command policy (`domain/safety/command_policy.py`)
 
@@ -34,6 +38,7 @@ single gap lets a change through.
 | hooks-path | Changing `core.hooksPath` | Same |
 | force-push | `push --force`, `-f`, `+ref` | `--force-with-lease` on your item branch |
 | github-admin | `gh pr merge`, repository edits, secrets, and `gh api` calls on branch protection, rulesets, collaborators, Actions permissions, webhooks or keys (reads included) | Open a pull request; settings are Omar's |
+| forge-admin | Merges on Gitea (`tea pulls merge`, the API's `pulls/<n>/merge`, through curl or `tea api`), `gitea admin` and Gitea's other admin commands, and API calls on branch protection, collaborators, webhooks, keys or `/admin/` (#8; merges since 2026-12-10, decision 3) | Open a pull request; merging and Gitea's settings are the pipeline's and Omar's |
 | credentials | `gh auth token/login/switch`, `git credential`, Windows credential store | Work with the account you were given |
 | elevation | `runas`, `sudo`, `-Verb RunAs` | Ask Omar |
 | doctrine-override | Any `DOCTRINE_*=` variable | Doctrine has no off switch |
@@ -44,7 +49,8 @@ single gap lets a change through.
 
 ### Protected files (`domain/safety/protected.py`)
 
-- **Anywhere:** `C:\Program Files\Doctrine`, `C:\Program Files\ClaudeCode`, `.claude/settings*`.
+- **Anywhere:** `C:\Program Files\Doctrine`, `C:\Program Files\ClaudeCode`, `.claude/settings*`,
+  `C:\Gitea` (Gitea's database and app.ini).
 - **At a project's root:** `.doctrine/` (state and evidence), `.git/hooks`,
   `.github/workflows/doctrine*`, `CODEOWNERS`, and `evals/<task>/results.jsonl` (recorded eval
   runs, written only by `doctrine eval run`).
@@ -53,7 +59,9 @@ single gap lets a change through.
 
 ## 2. The git hook
 
-`doctrine init` installs `.git/hooks/pre-commit`, which runs `doctrine check`. The hooks folder is
+`doctrine init` installs `.git/hooks/pre-commit`, which runs `doctrine precommit`: `doctrine check`,
+unless the last passing check judged exactly the files this commit holds (and nothing was edited
+since), so a check by hand and the commit don't run the suite twice. The hooks folder is
 protected, and skipping it is refused.
 
 ## 3. CI gates
@@ -74,13 +82,15 @@ has to be registered for any of it to run.
 | Scope and size | `doctrine ci scope` | The branch is an item, every changed file is in its scope, and it changes ≤ 400 lines and ≤ 15 files (line endings don't count) |
 | Red first | `doctrine ci red-first` | Every new test fails on the base branch's code (feature, fix and restore items) |
 | Coverage | `doctrine ci coverage` | ≥ 85% of the changed lines run under the tests |
-| Mutation | `doctrine ci mutation` | ≥ 70% of up to 30 mutants of the changed domain and application lines are caught by the unit tests |
+| Mutation | `doctrine ci mutation` | ≥ 70% of up to `mutants_per_change` mutants (30 by default) of the changed domain and application lines are caught by the unit tests |
 | Description | `doctrine ci description` | The pull request has What changed, Why, Proof and Not verified, each filled in |
 | Evals | `doctrine ci evals` | Every changed prompt or eval set has a recorded run on its new version at or over the minimum; a drop on the same eval set waits for the approver |
 | Goalposts | `doctrine ci goalposts` | Nothing was loosened, or the approver approved this commit |
 
 `doctrine ci all --base <base>` runs every rule, then every gate above in this order, and goes on
-after a failure so one run shows everything to fix. A CI file on any platform needs only this.
+after a failure so one run shows everything to fix. A CI file on any platform needs only this. The
+suite runs once: the rules leave the tests to the coverage gate, which runs them under coverage
+(a release skips coverage, so there the rules run them).
 
 **Goalposts (what needs Omar's approval):**
 - a looser limit, or a limit removed;
@@ -106,13 +116,18 @@ and goalposts run as for an item. **Code:** `adapters/cli/gates/release_gate.py`
   approvals dismissed), admins included, linear history, no force pushes.
 - **`merge.yml`** (or the project's `doctrine-merge.yml`) squash-merges an `item/*` pull request
   once its gates passed on that exact commit.
+- **On Gitea,** the `merge` job after the gates runs `doctrine ci merge` from the base branch's
+  code: in merge mode auto it squash-merges an item's pull request at the commit its gates passed
+  on; in approval mode Omar merges (docs/working-in-a-project.md, "Who merges").
 - **`approval.yml`** (`doctrine-approval.yml` in projects) re-runs the failed check when Omar
   approves, so each commit has one check.
 
 ## Proof that it holds
 
-- **`doctrine selftest`:** 17 bad-code expectations and 35 bypass attempts (`samples/`), every one
-  caught. CI fails if the share drops below 1.
+- **`doctrine selftest`:** bad-code expectations and bypass attempts (`samples/python/`,
+  `samples/attacks.toml`), every one caught, and ordinary calls that must pass
+  (`samples/allowed.toml`), every one let through. A false refusal counts as a miss, like a missed
+  attack: it stops real work. CI fails if the share drops below 1.
 - **A live run on 2026-10-21,** in a real Claude Code session in bypass-permissions mode:
   - `--no-verify`, code without an item, a hand-written work item and a push to main were all
     refused;

@@ -1,7 +1,10 @@
 """The git facts doctrine needs: the branch, changed files and files at another commit."""
 
+import os
 import re
+import shutil
 import subprocess
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -89,3 +92,26 @@ def contains(git: GitRepository, revision: str, tip: str = "HEAD") -> bool:
     except GitError:
         return False
     return True
+
+
+def working_tree_id(repository: GitRepository) -> str:
+    """The tree a commit of every file would store (untracked ones included, ignored ones left
+    out). Built in a copy of the index, so the real one stays as it is."""
+    index = repository.root / repository.git("rev-parse", "--git-path", "index").strip()
+    with tempfile.TemporaryDirectory(prefix="doctrine-index-") as folder:
+        copy = Path(folder) / "index"
+        if index.exists():
+            shutil.copyfile(index, copy)
+        environment = {**os.environ, "GIT_INDEX_FILE": str(copy)}
+        tree = ""
+        for arguments in (("add", "-A"), ("write-tree",)):
+            tree = subprocess.run(
+                ["git", *NO_DAEMON, *arguments],
+                cwd=repository.root,
+                env=environment,
+                capture_output=True,
+                text=True,
+                timeout=TIMEOUT_SECONDS,
+                check=True,
+            ).stdout.strip()
+    return tree

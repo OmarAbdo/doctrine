@@ -9,6 +9,8 @@ from doctrine.domain.evals.task import AiTask, ai_task_problems, parse_ai_task
 PROFILES = frozenset({"python", "typescript"})
 ARCHITECTURES = frozenset({"hexagonal", "layered"})
 DEFAULT_STOP_BELOW = 0.8
+# Who merges an item once its gates pass: CI by itself, or the approver (decision 2, #10).
+MERGE_MODES = frozenset({"auto", "approval"})
 
 
 class ContractError(ValueError):
@@ -61,6 +63,7 @@ class Contract:
     limits: Mapping[str, int] = field(default_factory=dict)
     exceptions: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     ai_tasks: tuple[AiTask, ...] = ()
+    merge_mode: str = "approval"
 
     def allowed(self, kind: str) -> tuple[str, ...]:
         return self.exceptions.get(kind, ())
@@ -88,7 +91,13 @@ def contract_problems(data: Mapping[str, Any]) -> list[str]:
     problems = missing(data.get("project", {}), "project", ("name", "doctrine_version", "approver"))
     problems += missing(data.get("outcome", {}), "outcome", ("metric", "command", "baseline"))
     problems += [problem for task in data.get("ai_tasks", []) for problem in ai_task_problems(task)]
+    if merge_mode(data) not in MERGE_MODES:
+        problems.append(f"merge.mode must be one of {sorted(MERGE_MODES)}")
     return problems + service_problems(data.get("services", []))
+
+
+def merge_mode(data: Mapping[str, Any]) -> str:
+    return str(data.get("merge", {}).get("mode", "approval"))
 
 
 def parse_outcome(section: Mapping[str, Any]) -> Outcome:
@@ -113,4 +122,5 @@ def parse_contract(data: Mapping[str, Any]) -> Contract:
         limits=dict(data.get("limits", {})),
         exceptions={kind: tuple(entries) for kind, entries in data.get("allow", {}).items()},
         ai_tasks=tuple(parse_ai_task(task) for task in data.get("ai_tasks", [])),
+        merge_mode=merge_mode(data),
     )

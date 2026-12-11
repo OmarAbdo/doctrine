@@ -28,7 +28,7 @@ class EvidenceLog:
         if not self.path.exists():
             return []
         lines = self.path.read_text(encoding="utf-8").splitlines()
-        return [Evidence(**json.loads(line)) for line in lines if line.strip()]
+        return [Evidence.from_stored(json.loads(line)) for line in lines if line.strip()]
 
     def record(self, kind: str, outcome: str, detail: str = "") -> Evidence:
         chain = self.entries()

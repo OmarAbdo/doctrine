@@ -86,6 +86,8 @@ def contract_changes(before: Contract, after: Contract, table: RuleTable) -> lis
         changes.append(f"doctrine version: {before.doctrine_version} -> {after.doctrine_version}")
     if after.approver != before.approver:
         changes.append(f"approver: {before.approver} -> {after.approver}")
+    if (before.merge_mode, after.merge_mode) == ("approval", "auto"):
+        changes.append("merge mode: approval -> auto")
     changes += limit_changes(before, after, table)
     changes += exception_changes(before, after)
     changes += outcome_changes(before.outcome, after.outcome)

@@ -134,21 +134,44 @@ def concrete_classes(sources: Mapping[str, str]) -> set[str]:
     }
 
 
-def composition_findings(sources: Mapping[str, str]) -> list[Finding]:
-    """A project class may implement a port, but never extend another concrete project class."""
+def project_bases(sources: Mapping[str, str]) -> dict[str, list[str]]:
+    """Each concrete project class with the concrete project classes it extends."""
     concrete = concrete_classes(sources)
+    return {
+        node.name: [base for base in base_names(node) if base in concrete]
+        for source in sources.values()
+        for node in classes(ast.parse(source))
+        if node.name in concrete
+    }
+
+
+def chain_depth(
+    name: str, bases: Mapping[str, list[str]], seen: frozenset[str] = frozenset()
+) -> int:
+    """The classes in the longest chain from this one up, itself included; a cycle stops there."""
+    parents = [base for base in bases.get(name, []) if base not in seen]
+    return 1 + max((chain_depth(base, bases, seen | {name}) for base in parents), default=0)
+
+
+def composition_findings(sources: Mapping[str, str], max_depth: int = 1) -> list[Finding]:
+    """A project class may implement a port; chains of concrete project classes may be at most
+    max_depth classes deep (the rule table's inheritance_depth; 1 means composition only)."""
+    bases = project_bases(sources)
+    deep = [
+        (path, node, chain_depth(node.name, bases))
+        for path, source in sources.items()
+        for node in classes(ast.parse(source))
+        if node.name in bases and chain_depth(node.name, bases) > max_depth
+    ]
     return [
         Finding(
             path,
             node.lineno,
             "inheritance",
-            f"{node.name} inherits from {base}; compose it instead",
+            f"{node.name} inherits from {bases[node.name][0]}, {depth} project classes deep "
+            f"(at most {max_depth}); compose it instead",
         )
-        for path, source in sources.items()
-        for node in ast.walk(ast.parse(source))
-        if isinstance(node, ast.ClassDef)
-        for base in base_names(node)
-        if base in concrete
+        for path, node, depth in deep
     ]
 
 

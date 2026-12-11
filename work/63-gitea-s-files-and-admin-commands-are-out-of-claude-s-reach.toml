@@ -1,0 +1,4 @@
+id = "63"
+title = "Gitea's files and admin commands are out of Claude's reach"
+kind = "feature"
+scope = ["src/doctrine/domain/safety/protected.py", "src/doctrine/domain/safety/command_policy.py", "samples/attacks.toml", "docs/enforcement.md"]

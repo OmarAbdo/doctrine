@@ -22,6 +22,9 @@ HEREDOC = re.compile(
     r"(?P<text>.*?)\n[ \t]*(?P=tag)[ \t]*(?=\n|$)",
     re.DOTALL,
 )
+# Readers that write a heredoc's text into a file or a message and run none of it. Only the last
+# command of the opening line reads the text, so `cat <<EOF | bash` is still judged as a script.
+DATA_READERS = re.compile(r"\s*(cat|tee|git\s+(-c\s+\S+\s+)*(commit|tag))\b", re.IGNORECASE)
 PUSH = re.compile(r"\bgit\s+push\b[^;&|]*")
 TAGS_ONLY = re.compile(r"git\s+push\s+\S+\s+(--tags|refs/tags/\S+(\s+refs/tags/\S+)*)")
 
@@ -62,6 +65,19 @@ RULES = (
             re.IGNORECASE,
         ),
         "merging and repository settings belong to the pipeline and Omar; open a pull request",
+    ),
+    (
+        "forge-admin",
+        re.compile(
+            # A session never merges, on Gitea as on GitHub (Omar, 2026-12-10, decision 3).
+            r"\bgitea(\.exe)?\s+(admin|dump|doctor|migrate|keys|generate)\b|"
+            r"\btea(\.exe)?\s+(pr|pulls)\s+merge\b|"
+            r"(/api/v1/|\btea(\.exe)?\s+api\b.*\b)"
+            r"(admin/|repos/\S+/(pulls/\d+/merge|branch_protections|collaborators|hooks|keys)\b)",
+            re.IGNORECASE,
+        ),
+        "merging, branch protection and Gitea's administration belong to the pipeline and Omar; "
+        "open a pull request",
     ),
     (
         "credentials",
@@ -136,12 +152,14 @@ def on_main(command: str, context: CommandContext) -> bool:
 
 def without_heredocs(command: str) -> tuple[str, list[str]]:
     """The line with each heredoc's text taken out, and each text with the command that reads it
-    (a script fed to `bash` or `python -` is judged like the command it is)."""
+    (a script fed to `bash` or `python -` is judged like the command it is). Text that `cat`,
+    `tee` or `git commit`/`git tag` only write down is data: the reader is judged alone."""
     texts: list[str] = []
 
     def keep_opener(match: re.Match[str]) -> str:
         reader = SEGMENTS.split(match.group("opener"))[-1]
-        texts.append(f"{reader}\n{match.group('text')}")
+        written_down = DATA_READERS.match(reader) is not None
+        texts.append(reader if written_down else f"{reader}\n{match.group('text')}")
         return match.group("opener")
 
     return HEREDOC.sub(keep_opener, command), texts
@@ -157,8 +175,9 @@ def judge_command(command: str, context: CommandContext) -> Verdict:
 
 
 def judge_segment(command: str, context: CommandContext) -> Verdict:
-    """The rules that hold everywhere, then, inside a doctrine project, those protecting main."""
-    rules = (*RULES, *PROJECT_RULES) if context.in_project else RULES
+    """Inside a doctrine project: the rules, those protecting main, and guarded files."""
+    # Outside a doctrine project only its own installed files are judged (decision 5, D28).
+    rules = (*RULES, *PROJECT_RULES) if context.in_project else ()
     for rule, pattern, advice in rules:
         if pattern.search(command):
             return Verdict(allowed=False, rule=rule, reason=f"Refused ({rule}): {advice}.")

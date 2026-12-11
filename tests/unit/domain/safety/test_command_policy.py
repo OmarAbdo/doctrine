@@ -89,11 +89,10 @@ def test_a_refusal_says_why_and_what_to_do_instead() -> None:
     assert "fix" in verdict.reason
 
 
-def test_outside_a_project_main_is_open_but_the_other_rules_still_hold() -> None:
+def test_outside_a_project_main_is_open_and_so_are_the_other_rules() -> None:
+    """Decision 5 (D28): doctrine governs its own projects only; see test_outside_projects.py."""
     assert judge_command("git commit -m 'update notes'", OUTSIDE).allowed
     assert judge_command("git push origin main", OUTSIDE).allowed
-    assert judge_command("git commit --no-verify -m x", OUTSIDE).rule == "skip-hooks"
-    assert judge_command("gh auth token", OUTSIDE).rule == "credentials"
 
 
 @pytest.mark.parametrize(

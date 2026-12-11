@@ -60,8 +60,36 @@ gh pr create --title "<the item's title>" --body-file body.md
 proves. Write "Nothing" only when everything ran. CI runs the gates (docs/enforcement.md). When
 they pass and Omar approves the commit, it merges itself. Claude never merges.
 
+**Who merges: `[merge] mode`.** In `doctrine.toml`:
+
+```toml
+[merge]
+mode = "approval"   # or "auto"
+```
+
+- **approval** (the default): Omar merges each pull request by hand.
+- **auto:** on Gitea, CI's `merge` job squash-merges an item's pull request once every gate
+  passed on its latest commit (`doctrine ci merge`). An epic into develop, and develop into main,
+  are still merged by Omar.
+- Turning auto on needs Omar's approval (the goalposts gate); turning it off is free.
+- In auto, the branch rule must require the `self` check and no approval, or Gitea refuses the
+  merge and the job says why.
+
 **7. Review feedback.** `doctrine item resume <id>` switches back to the item's branch and makes it
 active again. Change, check and `doctrine item done` again, then push to the same branch.
+
+## Epics
+
+Larger work can gather its items on an epic branch, so develop changes less often (#9). The
+epic's plan lives in `docs/epics/`.
+
+1. An `epic/<name>` branch is made from develop.
+2. Each item starts on the epic (`git switch epic/<name>`, then `doctrine item start`) and its
+   pull request targets the epic. The gates compare it with the epic, so they judge that item
+   alone, and Omar approves it as usual.
+3. When the epic is complete, its pull request into develop passes the scope gate as an epic:
+   each item passed it on the way in. Every other gate runs again on the whole epic.
+4. Releases go on as before: develop into main.
 
 ## Size
 
@@ -110,10 +138,13 @@ doctrine eval label <judge> --traces traces.jsonl # Omar labels real outputs for
 | Command | What it does |
 |---|---|
 | `doctrine init --name "..." --approver OmarAbdo` | A new project from the template, with its git hook |
+| `doctrine githook` | Installs the pre-commit hook in an existing project that has none (#29) |
 | `doctrine item start / show / done / resume <id>` | The item lifecycle |
 | `doctrine item scope <patterns>` | Widens the active item's scope |
 | `doctrine test [paths]` | Runs the tests and records the run (red or green) as evidence |
 | `doctrine check` | Every rule on every service |
+| `doctrine stats` | The time check and test runs took, per item (`.doctrine/durations.jsonl`, kept apart from the evidence log so older releases still read it) |
+| `doctrine precommit` | What the pre-commit hook runs: the check, skipped when the last passing one judged exactly the files being committed |
 | `doctrine metric record` | Records the outcome metric |
 | `doctrine deps lock` | Locks `pyproject.toml`'s dependencies into `requirements.lock` |
 | `doctrine eval run <task>` | Runs an AI task on its eval set and records the score |

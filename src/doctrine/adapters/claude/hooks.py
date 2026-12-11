@@ -35,10 +35,22 @@ def denial(reason: str) -> dict[str, Any]:
     }
 
 
+WRITTEN_PATHS = ("file_path", "notebook_path", "path", "destination")
+
+
+def judged_place(event: dict[str, Any]) -> Path:
+    """Where a call is judged: a file tool by the file it names, so a session started outside a
+    project still meets that project's rules (D28); anything else by the session's folder."""
+    cwd = Path(event.get("cwd") or ".")
+    tool_input = event.get("tool_input") or {}
+    named = next((str(tool_input[key]) for key in WRITTEN_PATHS if tool_input.get(key)), "")
+    return (cwd / named).parent if named else cwd
+
+
 def pre_tool_use(event: dict[str, Any]) -> int:
     tool = ToolEvent(tool=event.get("tool_name", ""), tool_input=event.get("tool_input") or {})
     try:
-        decision = decide_tool_use(tool, situation_for(Path(event.get("cwd") or ".")))
+        decision = decide_tool_use(tool, situation_for(judged_place(event)))
     except (OSError, ValueError, KeyError) as error:
         if tool.file_path.endswith(CONTRACT_FILE):
             return 0

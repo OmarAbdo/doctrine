@@ -1,0 +1,4 @@
+id = "88"
+title = "The mutants a pull request gets come from the rule table, not a number in the code"
+kind = "fix"
+scope = ["rules/rules.toml", "src/doctrine/adapters/cli/gates/mutation_gate.py", "docs/code-quality.md", "docs/enforcement.md"]
