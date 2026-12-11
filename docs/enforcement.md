@@ -20,7 +20,7 @@ single gap lets a change through.
 |---|---|
 | SessionStart | Tells Claude the project, branch, outcome metric, line state, active item and the two core rules |
 | Any hook that fails | PreToolUse refuses the call and names the error. PostToolUse sends the error back to Claude. Stop and SessionStart report it and let the session go on, so a broken hook never traps it (#3) |
-| PreToolUse on Bash/PowerShell | Judges each command of the line on its own (split on `;`, `&&`, `\|\|`, `\|` and newlines) against the command policy below |
+| PreToolUse on Bash/PowerShell | Judges each command of the line on its own (split on `;`, `&&`, `\|\|`, `\|` and newlines) against the command policy below. A heredoc fed to a shell or an interpreter is judged as commands; one that `cat`, `tee`, `git commit` or `git tag` only writes down is data |
 | PreToolUse on Edit/Write/MultiEdit/NotebookEdit | Refuses edits to protected files, to `work/` and `metrics/`, without an active item, outside the item's scope, to source code before the red run of a feature/fix/restore, and to anything but restore items while the line is stopped |
 | PreToolUse on MCP tools (`mcp__*`) | Judges each by [rules/tools.toml](../rules/tools.toml): like an edit on the paths it names (the filesystem MCP server's writes), allowed (tools that read, or work on the web), or refused with a reason (GitHub MCP writes). An MCP tool the table doesn't name is refused until an approved pull request adds it (#1). Claude Code's own other tools (Read, Grep, StructuredOutput and the like) don't reach the hook (D26) |
 | PostToolUse on file edits, MCP writes included | Formats the file, lints it with the project's rules, and runs doctrine's own source rules on service code; problems go back to Claude at once |

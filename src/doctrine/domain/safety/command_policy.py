@@ -22,6 +22,9 @@ HEREDOC = re.compile(
     r"(?P<text>.*?)\n[ \t]*(?P=tag)[ \t]*(?=\n|$)",
     re.DOTALL,
 )
+# Readers that write a heredoc's text into a file or a message and run none of it. Only the last
+# command of the opening line reads the text, so `cat <<EOF | bash` is still judged as a script.
+DATA_READERS = re.compile(r"\s*(cat|tee|git\s+(-c\s+\S+\s+)*(commit|tag))\b", re.IGNORECASE)
 PUSH = re.compile(r"\bgit\s+push\b[^;&|]*")
 TAGS_ONLY = re.compile(r"git\s+push\s+\S+\s+(--tags|refs/tags/\S+(\s+refs/tags/\S+)*)")
 
@@ -149,12 +152,14 @@ def on_main(command: str, context: CommandContext) -> bool:
 
 def without_heredocs(command: str) -> tuple[str, list[str]]:
     """The line with each heredoc's text taken out, and each text with the command that reads it
-    (a script fed to `bash` or `python -` is judged like the command it is)."""
+    (a script fed to `bash` or `python -` is judged like the command it is). Text that `cat`,
+    `tee` or `git commit`/`git tag` only write down is data: the reader is judged alone."""
     texts: list[str] = []
 
     def keep_opener(match: re.Match[str]) -> str:
         reader = SEGMENTS.split(match.group("opener"))[-1]
-        texts.append(f"{reader}\n{match.group('text')}")
+        written_down = DATA_READERS.match(reader) is not None
+        texts.append(reader if written_down else f"{reader}\n{match.group('text')}")
         return match.group("opener")
 
     return HEREDOC.sub(keep_opener, command), texts

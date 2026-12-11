@@ -110,3 +110,6 @@ path = "C:/Gitea/custom/conf/app.ini"
 command = "tea pulls merge --style rebase 12"
 [[shell]]
 command = "tea api -X POST repos/OmarAbdo/Hunter/pulls/12/merge"
+# A heredoc is data only when nothing runs it: piped on to a shell, it is a script again.
+[[shell]]
+command = "cat <<'EOF' | bash\ngit push --force origin item/1-inside\nEOF"
