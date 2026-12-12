@@ -1,0 +1,4 @@
+id = "102"
+title = "pip's download cache leaves the repository"
+kind = "chore"
+scope = ["pip/**", ".gitignore"]
