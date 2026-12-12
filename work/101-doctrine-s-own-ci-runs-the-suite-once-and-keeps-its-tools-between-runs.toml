@@ -1,0 +1,4 @@
+id = "101"
+title = "Doctrine's own CI runs the suite once and keeps its tools between runs"
+kind = "feature"
+scope = [".github/workflows/self.yml"]
