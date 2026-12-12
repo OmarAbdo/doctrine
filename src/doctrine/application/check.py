@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 
 from doctrine.application.ports import ToolResult, ToolRunner
-from doctrine.application.python_tools import tool_commands
+from doctrine.application.python_tools import QUIET, parallel, tool_commands
 from doctrine.domain.governance.contract import Service
 from doctrine.domain.rules.findings import Finding
 from doctrine.domain.rules.names import NamePolicy
@@ -95,6 +95,16 @@ def source_findings(service: Service, rules: RuleTable, sources: ServiceSources)
         findings += hexagonal_findings(package, modules)
         findings += layered_findings(package, sources)
     return findings + kind_of_test_findings(package, modules, sources.tests)
+
+
+def arguments_for_tests(services: tuple[Service, ...], paths: list[str]) -> list[str]:
+    """`doctrine test`: named test files run one at a time, since starting workers costs more
+    than a few tests take; with none named, every service's tests run in parallel."""
+    if paths:
+        return [*QUIET, *paths]
+    workers = max(service.test_workers for service in services)
+    folders = sorted({service.tests for service in services})
+    return [*QUIET, *parallel(workers), *folders]
 
 
 def check_python_service(

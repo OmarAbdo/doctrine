@@ -17,7 +17,7 @@ from doctrine.adapters.tools.git_repository import (
 )
 from doctrine.adapters.tools.project_environment import ProjectEnvironment, import_roots
 from doctrine.adapters.tools.subprocess_runner import LeavingOut, SubprocessRunner, TimeLimits
-from doctrine.application.check import CheckReport, check_python_service
+from doctrine.application.check import CheckReport, arguments_for_tests, check_python_service
 
 
 def runner_for(project: Project) -> SubprocessRunner:
@@ -80,7 +80,8 @@ def test_command(cwd: Path, paths: list[str]) -> int:
     project = load_project(cwd)
     targets = paths or sorted({service.tests for service in project.contract.services})
     started = time.monotonic()
-    result = runner_for(project).run("pytest", ["-q", "-p", "no:cacheprovider", *targets])
+    arguments = arguments_for_tests(project.contract.services, paths)
+    result = runner_for(project).run("pytest", arguments)
     outcome = "green" if result.passed else "red"
     EvidenceLog(project.root).record("test", outcome, detail=" ".join(targets))
     record_duration(project.root, "test", time.monotonic() - started)

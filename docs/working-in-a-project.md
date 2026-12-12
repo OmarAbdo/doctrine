@@ -38,6 +38,10 @@ at once. Fix them before moving on.
 **4. Check.** `doctrine check` runs every rule and every tool on every service. Don't say anything
 works until it has passed. The Stop hook sends unproven claims back.
 
+A service's tests run on 4 worker processes at once (pytest-xdist), in the check and in a
+`doctrine test` without paths; `doctrine test <paths>` runs them one at a time. A service sets
+its own number with `test_workers` in its `[[services]]` entry; 1 runs one test at a time.
+
 **5. Finish.** Commit on the item branch, then run `doctrine item done`. It refuses while a
 feature or fix has no recorded red run, while the last check didn't pass, or when a test went red
 after it. Then push and open a pull request:

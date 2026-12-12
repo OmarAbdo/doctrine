@@ -98,6 +98,14 @@ def pylint_check(rules: RuleTable, paths: list[str]) -> ToolCommand:
     )
 
 
+QUIET = ("-q", "-p", "no:cacheprovider")
+
+
+def parallel(workers: int) -> list[str]:
+    """pytest-xdist's workers; with one, no worker process at all."""
+    return ["-n", str(workers)] if workers > 1 else []
+
+
 def tool_commands(rules: RuleTable, service: Service) -> list[ToolCommand]:
     paths = [service.path, service.tests]
     return [
@@ -114,5 +122,5 @@ def tool_commands(rules: RuleTable, service: Service) -> list[ToolCommand]:
         ),
         pylint_check(rules, paths),
         ToolCommand("mypy", ["--strict", "--explicit-package-bases", service.path]),
-        ToolCommand("pytest", ["-q", "-p", "no:cacheprovider", service.tests]),
+        ToolCommand("pytest", [*QUIET, *parallel(service.test_workers), service.tests]),
     ]

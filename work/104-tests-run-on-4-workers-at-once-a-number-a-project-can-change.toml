@@ -1,0 +1,4 @@
+id = "104"
+title = "Tests run on 4 workers at once, a number a project can change"
+kind = "feature"
+scope = ["requirements/tools.in", "requirements/tools.txt", "src/doctrine/domain/governance/contract.py", "src/doctrine/application/python_tools.py", "src/doctrine/application/check.py", "src/doctrine/adapters/cli/commands/check_commands.py", "docs/working-in-a-project.md"]

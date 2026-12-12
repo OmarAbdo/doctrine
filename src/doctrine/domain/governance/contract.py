@@ -47,6 +47,7 @@ class Service:
     profile: str
     architecture: str
     tests: str = "tests"
+    test_workers: int = 4  # processes the suite runs on at once; 1 runs one test at a time
 
     @property
     def package(self) -> str:
@@ -84,6 +85,9 @@ def service_problems(services: list[Mapping[str, Any]]) -> list[str]:
             problems.append(f"service {name}: unknown profile {service['profile']}")
         if service.get("architecture", "hexagonal") not in ARCHITECTURES:
             problems.append(f"service {name}: unknown architecture {service['architecture']}")
+        workers = service.get("test_workers", 1)
+        if type(workers) is not int or workers < 1:
+            problems.append(f"service {name}: test_workers must be a whole number from 1")
     return problems
 
 
