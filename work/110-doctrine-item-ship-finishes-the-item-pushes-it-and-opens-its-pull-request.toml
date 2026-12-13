@@ -1,0 +1,4 @@
+id = "110"
+title = "doctrine item ship finishes the item, pushes it and opens its pull request"
+kind = "feature"
+scope = ["src/doctrine/adapters/tools/gitea_pulls.py", "src/doctrine/adapters/cli/commands/ship_command.py", "src/doctrine/adapters/cli/main.py", "docs/working-in-a-project.md"]

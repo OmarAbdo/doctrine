@@ -17,6 +17,7 @@ from doctrine.adapters.cli.commands import (
     item_commands,
     release_command,
     selftest_command,
+    ship_command,
     stats_command,
 )
 from doctrine.adapters.cli.gates import (
@@ -55,6 +56,9 @@ def work_parsers(commands: argparse._SubParsersAction[argparse.ArgumentParser]) 
     resume = item.add_parser("resume", help="go on with a finished item after review feedback")
     resume.add_argument("id")
     item.add_parser("done")
+    ship = item.add_parser("ship", help="done, push, and the pull request; never merged")
+    ship.add_argument("--body", type=Path, required=True, help="the description, in Markdown")
+    ship.add_argument("--base", default="develop", help="the branch it merges into")
     metric = commands.add_parser("metric").add_subparsers(dest="action", required=True)
     metric.add_parser("record")
     commands.add_parser("selftest", help="the share of bad samples and bypasses doctrine catches")
@@ -144,6 +148,7 @@ def dispatch(arguments: argparse.Namespace, cwd: Path) -> int:
         ("item", "scope"): lambda args: item_commands.item_scope(cwd, args.patterns),
         ("item", "resume"): lambda args: item_commands.item_resume(cwd, args.id),
         ("item", "done"): lambda _: item_commands.item_done(cwd),
+        ("item", "ship"): lambda args: ship_command.item_ship(cwd, args.body, args.base),
         ("metric", "record"): lambda _: item_commands.metric_record(cwd),
         ("eval", "run"): lambda args: eval_command.eval_run(cwd, args.task),
         ("deps", "lock"): lambda _: deps_command.deps_lock(cwd),

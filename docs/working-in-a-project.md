@@ -55,6 +55,11 @@ git push -u origin HEAD
 gh pr create --title "<the item's title>" --body-file body.md
 ```
 
+Or in one step: `doctrine item ship --body body.md` (`--base` defaults to develop). It refuses a
+description without its four sections, runs `doctrine item done`, pushes the item's branch, and
+opens the pull request on Gitea when `GITEA_TOKEN` is set; without it, it says where to open it.
+It never merges.
+
 **6. The pull request.** The body needs four sections, each filled in:
 
 ```
