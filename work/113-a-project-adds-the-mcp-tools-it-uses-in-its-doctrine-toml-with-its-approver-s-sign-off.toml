@@ -1,0 +1,4 @@
+id = "113"
+title = "A project adds the MCP tools it uses in its doctrine.toml, with its approver's sign-off"
+kind = "feature"
+scope = ["src/doctrine/domain/governance/contract.py", "src/doctrine/domain/governance/goalposts.py", "src/doctrine/adapters/claude/situation.py", "docs/enforcement.md"]

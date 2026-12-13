@@ -32,6 +32,15 @@ def limit_changes(before: Contract, after: Contract, table: RuleTable) -> list[s
     return changes
 
 
+def tool_changes(before: Contract, after: Contract) -> list[str]:
+    """A tool the project adds, or judges differently, may change the project or its gates."""
+    return [
+        f"tool added: {', '.join(rule.names)} ({rule.judge})"
+        for rule in after.tools
+        if rule not in before.tools
+    ]
+
+
 def exception_changes(before: Contract, after: Contract) -> list[str]:
     return [
         f"exception added to {kind}: {entry}"
@@ -95,6 +104,7 @@ def contract_changes(before: Contract, after: Contract, table: RuleTable) -> lis
         changes.append("merge mode: approval -> auto")
     changes += limit_changes(before, after, table)
     changes += exception_changes(before, after)
+    changes += tool_changes(before, after)
     changes += outcome_changes(before.outcome, after.outcome)
     changes += ai_task_changes(before, after)
     return changes + service_changes(before, after)

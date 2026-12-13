@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from doctrine.domain.evals.task import AiTask, ai_task_problems, parse_ai_task
+from doctrine.domain.safety.tools import ToolRule, parse_tool_rule
 
 PROFILES = frozenset({"python", "typescript"})
 ARCHITECTURES = frozenset({"hexagonal", "layered"})
@@ -66,6 +67,7 @@ class Contract:
     exceptions: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     ai_tasks: tuple[AiTask, ...] = ()
     merge_mode: str = "approval"
+    tools: tuple[ToolRule, ...] = ()  # judged after doctrine's own table, never before it
 
     def allowed(self, kind: str) -> tuple[str, ...]:
         return self.exceptions.get(kind, ())
@@ -149,4 +151,5 @@ def parse_contract(data: Mapping[str, Any]) -> Contract:
         exceptions={kind: tuple(entries) for kind, entries in data.get("allow", {}).items()},
         ai_tasks=tuple(parse_ai_task(task) for task in data.get("ai_tasks", [])),
         merge_mode=merge_mode(data),
+        tools=tuple(parse_tool_rule(entry) for entry in data.get("tools", [])),
     )

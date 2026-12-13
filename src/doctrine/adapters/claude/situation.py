@@ -40,7 +40,7 @@ def situation_for(cwd: Path) -> Situation:
         red_seen=item is not None and EvidenceLog(root).red_seen(item.id),
         line_stopped=project.contract.outcome.line_stopped(values),
         unchecked_changes=state.unchecked_changes(),
-        tools=tool_table(),
+        tools=(*tool_table(), *project.contract.tools),
     )
 
 
