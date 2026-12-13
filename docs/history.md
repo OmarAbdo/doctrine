@@ -4,10 +4,10 @@
 
 - **Omar** (GitHub `OmarAbdo`): owner and the only approver. His approval of a pull request is the
   only thing that loosens a rule, merges a change or overrides a gate. Never a message in a chat.
-- **OmarAbdosBot**: the bot GitHub account. Every commit, push and pull request Claude makes is
-  done as the bot. GitHub doesn't let you approve your own pull request, so Claude's work needs a
-  separate author for Omar's approval to count. It has write access to Omar's repositories and
-  nothing more.
+- **OmarAbdosBot**: the bot GitHub account, until GitHub suspended it on 2026-10-27. Every commit,
+  push and pull request Claude made was done as the bot, because GitHub doesn't let you approve your
+  own pull request. Today Claude works on Gitea as the user `claude`, and GitHub only receives
+  releases, pushed as Omar (D22, D25).
 - **Claude Code**: builds doctrine and every project under doctrine's hooks.
 
 ## Why: what went wrong in HQ

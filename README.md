@@ -50,7 +50,8 @@ commit and Omar has approved that commit.
 
 - `doctrine check` on doctrine itself: every rule, every tool.
 - `doctrine selftest`: every bad sample in [samples/python](samples/python) and every bypass
-  attempt in [samples/attacks.toml](samples/attacks.toml) must be caught (52 of 52 on
-  2026-10-22). The share caught is doctrine's own outcome metric.
+  attempt in [samples/attacks.toml](samples/attacks.toml) must be caught, and every ordinary call
+  in [samples/allowed.toml](samples/allowed.toml) let through. It prints how many of how many it
+  judged right, so no count here can drift. The share is doctrine's own outcome metric.
 - Doctrine has been built under its own rules since its fourth pull request. It refused its own
   author's shortcuts, and every refusal that turned out wrong was fixed through a reviewed item.

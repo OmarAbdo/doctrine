@@ -1,0 +1,4 @@
+id = "114"
+title = "The docs stop drifting: no self-test count, the bot in the past, D23 written"
+kind = "chore"
+scope = ["README.md", "docs/history.md", "docs/decisions.md"]

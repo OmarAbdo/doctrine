@@ -226,6 +226,22 @@ decision here, keeping the old one struck through below it.
 - **Rejected:** a third account (against the terms, and the same shape); working as Omar (it puts
   his real account at risk, and he couldn't approve his own pull requests).
 
+## D23. A project may relax a limit, with a written reason and its approver's sign-off
+
+- **When, who:** 2026-11-23, Omar (#34); built in step 3.3 of the fast, scoped, guaranteed CI
+  epic.
+- **What:** doctrine's limits stay strict by default. A project may relax one in its own
+  `doctrine.toml`, with the reason next to the number
+  (`parameters = { max = 6, reason = "..." }`); the goalposts gate holds it until the project's
+  approver accepts the pull request. A looser number without a reason is refused. The review
+  limits (`item_lines`, `item_files`, `epic_items`) are never relaxed.
+- **Why:** most people never change a default, so doctrine starts strict; but a strict tool with no
+  way out gets dropped by real teams (old code, a framework's deep inheritance, a math function
+  with six inputs). This way every exception is visible, explained and signed off.
+- **Rejected:** relaxing doctrine's own table, which loosens a limit for every project.
+- **Where:** `domain/rules/table.py` (`tighten`), `domain/governance/contract.py`,
+  `domain/governance/goalposts.py`.
+
 ## D24. Each test has a time limit; a whole test run has none
 
 - **When, who:** 2026-12-05, Omar, after Hunter's tests had to be cut by about 200 s so coverage
