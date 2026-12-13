@@ -86,6 +86,9 @@ mode = "approval"   # or "auto"
 **7. Review feedback.** `doctrine item resume <id>` switches back to the item's branch and makes it
 active again. Change, check and `doctrine item done` again, then push to the same branch.
 
+**The whole suite, by hand.** To run every test on any branch, start the `full-suite` workflow
+on Gitea (Actions, "Run workflow"). It runs `doctrine check --full`.
+
 ## Epics
 
 Larger work can gather its items on an epic branch, so develop changes less often (#9). The

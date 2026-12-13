@@ -1,0 +1,4 @@
+id = "109"
+title = "A workflow started by hand runs the whole suite on any branch"
+kind = "feature"
+scope = [".github/workflows/full-suite.yml", "docs/working-in-a-project.md"]
