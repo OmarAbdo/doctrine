@@ -1,0 +1,4 @@
+id = "115"
+title = "A mutant of an augmented assignment changes its operator instead of nothing"
+kind = "fix"
+scope = ["src/doctrine/domain/mutation/operators.py"]

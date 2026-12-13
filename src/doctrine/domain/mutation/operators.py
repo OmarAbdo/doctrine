@@ -44,7 +44,7 @@ def swap_operator(node: ast.AST) -> tuple[str, Change] | None:
     def change(target: ast.AST) -> None:
         if isinstance(target, ast.Compare):
             target.ops = [replacement()]
-        elif isinstance(target, (ast.BoolOp, ast.BinOp)):
+        elif isinstance(target, (ast.BoolOp, ast.BinOp, ast.AugAssign)):
             target.op = replacement()
 
     return f"{before} became {after}", change
