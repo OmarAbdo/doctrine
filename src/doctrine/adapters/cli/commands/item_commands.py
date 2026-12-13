@@ -12,7 +12,12 @@ from doctrine.adapters.storage.state_store import StateStore, now
 from doctrine.adapters.tools.git_repository import GitRepository
 from doctrine.adapters.tools.project_environment import project_command
 from doctrine.domain.governance.evidence import item_not_ready
-from doctrine.domain.governance.work_item import WorkItem, parse_work_item, scope_problem
+from doctrine.domain.governance.work_item import (
+    WorkItem,
+    epic_full,
+    parse_work_item,
+    scope_problem,
+)
 
 METRIC_TIMEOUT_SECONDS = 600
 
@@ -57,6 +62,21 @@ def next_item_id(project: Project) -> str:
     return str(max(int(project.next_item_id()), on_branches + 1))
 
 
+def epic_full_problem(project: Project) -> str | None:
+    """On an epic branch: whether it already holds the rule table's epic_items, counted as the
+    work items added since it left develop."""
+    git = GitRepository(project.root)
+    branch = git.git("branch", "--show-current").strip()
+    if not branch.startswith("epic/"):
+        return None
+    bases = git.git("branch", "--all", "--format=%(refname:short)").split()
+    base = next((name for name in ("origin/develop", "develop") if name in bases), None)
+    if base is None:
+        return None
+    added = git.git("diff", "--name-only", "--diff-filter=A", f"{base}...HEAD", "--", "work/")
+    return epic_full(branch, len(added.splitlines()), project.rules.limit("epic_items"))
+
+
 def item_start(cwd: Path, kind: str, title: str, scope: list[str]) -> int:
     project = load_project(cwd)
     state = StateStore(project.root)
@@ -64,6 +84,10 @@ def item_start(cwd: Path, kind: str, title: str, scope: list[str]) -> int:
         complain(
             f"Item {state.active_item()} is still active: finish it with `doctrine item done`."
         )
+        return 1
+    full = epic_full_problem(project)
+    if full:
+        complain(full)
         return 1
     item = parse_work_item(
         {"id": next_item_id(project), "title": title, "kind": kind, "scope": scope}

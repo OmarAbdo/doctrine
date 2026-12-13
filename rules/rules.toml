@@ -22,6 +22,7 @@ mutants_per_change = { min = 30 }    # mutants spread over a pull request's chan
                                      # application lines; each one runs the unit tests once
 item_lines = { max = 400 }           # lines a work item changes, added plus removed
 item_files = { max = 15 }            # files a work item changes
+epic_items = { max = 10 }           # work items one epic gathers before it merges (D30)
 unit_test_seconds = { max = 5 }      # seconds one unit test may take, fixtures included
 integration_test_seconds = { max = 60 }  # seconds any other test may take, fixtures included
 

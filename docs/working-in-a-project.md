@@ -99,6 +99,10 @@ epic's plan lives in `docs/epics/`.
    each item passed it on the way in. Every other gate runs again on the whole epic.
 4. Releases go on as before: develop into main.
 
+An epic gathers at most `epic_items` items (10, in the rule table): its whole suite runs once,
+on its pull request into develop, and a break found there is searched among its items (D30).
+`doctrine item start` on a full epic refuses the next item.
+
 ## Size
 
 An item changes at most 400 lines (added plus removed) and 15 files. A change of line endings only

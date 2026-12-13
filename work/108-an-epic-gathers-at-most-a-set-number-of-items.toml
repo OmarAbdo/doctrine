@@ -1,0 +1,4 @@
+id = "108"
+title = "An epic gathers at most a set number of items"
+kind = "feature"
+scope = ["rules/rules.toml", "src/doctrine/domain/governance/work_item.py", "src/doctrine/adapters/cli/commands/item_commands.py", "docs/working-in-a-project.md"]

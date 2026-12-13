@@ -56,3 +56,14 @@ def parse_work_item(data: Mapping[str, Any]) -> WorkItem:
     if problem:
         raise ValueError(problem)
     return WorkItem(id=str(data["id"]), title=data["title"], kind=data["kind"], scope=scope)
+
+
+def epic_full(branch: str, items: int, limit: int) -> str | None:
+    """The whole suite runs once per epic (D30), so a break selection missed is searched among
+    the epic's items; the cap keeps that search short."""
+    if not branch.startswith("epic/") or items < limit:
+        return None
+    return (
+        f"{branch} holds {items} items, its cap is {limit}: merge it into develop and start the "
+        "next epic."
+    )
