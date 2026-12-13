@@ -106,6 +106,18 @@ def parallel(workers: int) -> list[str]:
     return ["-n", str(workers)] if workers > 1 else []
 
 
+def coverage_settings(sources: list[str], data_file: str) -> str:
+    """Coverage of the tests in every process that runs them, pytest-xdist's workers included:
+    each writes a data file of its own, and `coverage combine` joins them into `data_file`."""
+    lines = [
+        "[run]",
+        f"source = {', '.join(sources)}",
+        "parallel = true",
+        f"data_file = {data_file}",
+    ]
+    return "\n".join(lines) + "\n"
+
+
 def tool_commands(rules: RuleTable, service: Service) -> list[ToolCommand]:
     paths = [service.path, service.tests]
     return [

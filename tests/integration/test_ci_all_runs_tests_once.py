@@ -35,10 +35,7 @@ def test_an_item_runs_its_tests_once_under_coverage(
     write(project, "tests/unit/test_passes.py", PASSING)
     commit_all(project, "A test")
     ran = tools_run(project, monkeypatch)
-    assert [run for run in ran if run.startswith("pytest")] == []
-    assert [run for run in ran if run.startswith("coverage run")] == [
-        "coverage run --source=src/sample_jobs"
-    ]
+    assert [run for run in ran if run.startswith("pytest")] == ["pytest -p doctrine_coverage"]
 
 
 def test_a_release_runs_its_tests_in_the_rules_gate(

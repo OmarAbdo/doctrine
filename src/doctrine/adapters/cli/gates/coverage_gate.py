@@ -1,14 +1,19 @@
 """`doctrine ci coverage`: the lines a pull request changes must be run by its tests."""
 
+import os
+import tempfile
 from pathlib import Path
 
 from doctrine.adapters.cli.commands.check_commands import runner_for
 from doctrine.adapters.cli.console import complain, load_project, say, shorten
 from doctrine.adapters.cli.gates.release_gate import RELEASE_LEFT_TO_ITEMS, is_release
+from doctrine.adapters.storage.project_files import Project
 from doctrine.adapters.tools.git_repository import GitRepository
-from doctrine.application.check import NO_TESTS_COLLECTED
+from doctrine.application.check import NO_TESTS_COLLECTED, arguments_for_tests
+from doctrine.application.python_tools import coverage_settings
 
 REPORT_FILE = "coverage.xml"
+SETTINGS = "DOCTRINE_COVERAGE_SETTINGS"  # read by the doctrine_coverage pytest plugin
 
 
 def coverage_command(cwd: Path, base: str) -> int:
@@ -16,10 +21,35 @@ def coverage_command(cwd: Path, base: str) -> int:
     if is_release(GitRepository(project.root)):
         say(RELEASE_LEFT_TO_ITEMS)
         return 0
+    with tempfile.TemporaryDirectory(prefix="doctrine-coverage-") as folder:
+        settings = Path(folder) / "coveragerc"
+        sources = [service.path for service in project.contract.services]
+        data_file = (project.root / ".coverage").as_posix()
+        settings.write_text(coverage_settings(sources, data_file), encoding="utf-8")
+        os.environ[SETTINGS] = str(settings)
+        try:
+            failed = measure(project, f"--rcfile={settings}")
+        finally:
+            del os.environ[SETTINGS]
+    if failed is not None:
+        return failed
+    minimum = project.rules.limit("diff_coverage")
+    result = runner_for(project).run(
+        "diff-cover", [REPORT_FILE, f"--compare-branch={base}", f"--fail-under={minimum}"]
+    )
+    say(shorten(result.output))
+    if not result.passed:
+        complain(f"Changed lines need at least {minimum}% coverage by tests.")
+    return 0 if result.passed else 1
+
+
+def measure(project: Project, settings: str) -> int | None:
+    """The suite under coverage, on the service's workers, into REPORT_FILE; the gate's answer
+    when there is nothing more to judge, None when diff-cover decides."""
     runner = runner_for(project)
-    sources = ",".join(service.path for service in project.contract.services)
-    tests = sorted({service.tests for service in project.contract.services})
-    measured = runner.run("coverage", ["run", f"--source={sources}", "-m", "pytest", "-q", *tests])
+    tests = arguments_for_tests(project.contract.services, [])
+    # The plugin measures the tests where they run, the workers included, not what they start.
+    measured = runner.run("pytest", ["-p", "doctrine_coverage", *tests])
     if measured.exit_code == NO_TESTS_COLLECTED:
         # A new project before its first test; the test_kinds rule demands one for every module.
         say("No tests yet: the project has no code for this pull request's lines to cover.")
@@ -27,12 +57,6 @@ def coverage_command(cwd: Path, base: str) -> int:
     if not measured.passed:
         complain(f"The tests failed under coverage:\n{shorten(measured.output)}")
         return 1
-    runner.run("coverage", ["xml", "-o", REPORT_FILE])
-    minimum = project.rules.limit("diff_coverage")
-    result = runner.run(
-        "diff-cover", [REPORT_FILE, f"--compare-branch={base}", f"--fail-under={minimum}"]
-    )
-    say(shorten(result.output))
-    if not result.passed:
-        complain(f"Changed lines need at least {minimum}% coverage by tests.")
-    return 0 if result.passed else 1
+    runner.run("coverage", ["combine", settings])
+    runner.run("coverage", ["xml", settings, "-o", REPORT_FILE])
+    return None

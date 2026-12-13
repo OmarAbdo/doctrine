@@ -1,0 +1,4 @@
+id = "106"
+title = "The coverage gate measures the tests on every worker"
+kind = "feature"
+scope = ["src/doctrine/adapters/cli/gates/coverage_gate.py", "src/doctrine/application/python_tools.py", ".gitignore", "templates/python-hexagonal/.gitignore", "src/doctrine/adapters/tools/plugins/doctrine_coverage.py"]
