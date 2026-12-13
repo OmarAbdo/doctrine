@@ -198,3 +198,16 @@ def judge_segment(command: str, context: CommandContext) -> Verdict:
             "start one with `doctrine item start`.",
         )
     return ALLOWED
+
+
+def written_sources(command: str, source_roots: tuple[str, ...]) -> list[str]:
+    """The source paths a command may write (decision 4): those named by each of its commands that
+    writes files, a heredoc's script counting as the command that reads it. Text that `cat`, `tee`
+    or `git commit` only write down names nothing, nor does a command that only reads."""
+    line, texts = without_heredocs(command)
+    segments = (segment.replace("\\", "/") for segment in (*SEGMENTS.split(line), *texts))
+    writing = [segment for segment in segments if writes_files(segment)]
+    patterns = [rf"(?<![\w.-]){re.escape(root.strip('/'))}/[\w./-]+" for root in source_roots]
+    return [
+        path for segment in writing for pattern in patterns for path in re.findall(pattern, segment)
+    ]

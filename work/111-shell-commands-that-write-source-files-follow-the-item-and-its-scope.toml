@@ -1,0 +1,4 @@
+id = "111"
+title = "Shell commands that write source files follow the item and its scope"
+kind = "feature"
+scope = ["src/doctrine/domain/safety/command_policy.py", "src/doctrine/application/guard.py", "docs/enforcement.md"]

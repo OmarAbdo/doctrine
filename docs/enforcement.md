@@ -46,6 +46,7 @@ on the PC run freely.
 | main-branch (in a project) | Committing on main; pushing from main (tags only are fine) | Start an item |
 | protected-path | A write (redirect, copy, move, delete, `Set-Content`...) that names a protected path; stream redirections like `2>&1` are not writes | Change it through an approved pull request |
 | command-owned (in a project) | A shell write to a work item (`work/<n>-*.toml`) or to `metrics/outcome.jsonl` | `doctrine item scope <patterns>` widens the active item; `doctrine metric record` records the outcome |
+| shell-write (in a project) | A command that writes files (`sed -i`, a redirection, a script fed to `python -`) and names a source file is judged like an edit of it: refused without an active item, outside its scope, or in a feature or fix before its red run (decision 4). Text that `cat`, `tee` or `git commit` only write down is not judged | Start an item, widen its scope, or record the red run first |
 
 ### Protected files (`domain/safety/protected.py`)
 

@@ -4,7 +4,11 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from doctrine.domain.safety.command_policy import CommandContext, judge_command
+from doctrine.domain.safety.command_policy import (
+    CommandContext,
+    judge_command,
+    written_sources,
+)
 from doctrine.domain.safety.protected import is_protected
 from doctrine.domain.safety.tools import ToolRule, rule_for
 from doctrine.domain.governance.work_item import WorkItem
@@ -103,11 +107,25 @@ def decide_edit(path: str, situation: Situation) -> Decision:
 
 
 def decide_command(event: ToolEvent, situation: Situation) -> Decision:
+    command = str(event.tool_input.get("command", ""))
     verdict = judge_command(
-        str(event.tool_input.get("command", "")),
+        command,
         CommandContext(current_branch=situation.branch, in_project=situation.root is not None),
     )
-    return Decision(allowed=verdict.allowed, reason=verdict.reason)
+    if not verdict.allowed:
+        return Decision(allowed=False, reason=verdict.reason)
+    reason = shell_write_refusal(command, situation)
+    return ALLOW if reason is None else refuse(f"Refused (shell-write): {reason}")
+
+
+def shell_write_refusal(command: str, situation: Situation) -> str | None:
+    """Decision 4: a command that writes files and names a source file is judged like an edit of
+    that file: the active item, its scope, and a feature's or fix's red run."""
+    if situation.root is None:
+        return None
+    written = written_sources(command, situation.source_roots)
+    reasons = (item_refusal(path, situation) for path in written if situation.is_source(path))
+    return next((reason for reason in reasons if reason), None)
 
 
 def decide_paths(event: ToolEvent, rule: ToolRule, situation: Situation) -> Decision:
