@@ -24,6 +24,11 @@ def limit_changes(before: Contract, after: Contract, table: RuleTable) -> list[s
         )
         if wanted.is_looser_than(current):
             changes.append(f"limit {name}: {value} -> {after.limits[name]}")
+    for name, value in after.limits.items():
+        if name not in before.limits and table.limits[name].with_value(value).is_looser_than(
+            table.limits[name]
+        ):
+            changes.append(f"limit {name}: rule table -> {value}")
     return changes
 
 

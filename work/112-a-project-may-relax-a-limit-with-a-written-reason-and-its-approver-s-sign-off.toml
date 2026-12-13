@@ -1,0 +1,4 @@
+id = "112"
+title = "A project may relax a limit with a written reason and its approver's sign-off"
+kind = "feature"
+scope = ["src/doctrine/domain/governance/contract.py", "src/doctrine/domain/rules/table.py", "src/doctrine/domain/governance/goalposts.py", "src/doctrine/adapters/storage/project_files.py", "rules/rules.toml", "docs/code-quality.md"]

@@ -48,7 +48,8 @@ class Project:
 
     @property
     def rules(self) -> RuleTable:
-        return allow(tighten(base_rule_table(), self.contract.limits), self.contract.exceptions)
+        limits = tighten(base_rule_table(), self.contract.limits, self.contract.limit_reasons)
+        return allow(limits, self.contract.exceptions)
 
     def work_item(self, item_id: str) -> WorkItem | None:
         matches = sorted((self.root / "work").glob(f"{item_id}-*.toml"))

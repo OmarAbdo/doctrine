@@ -62,6 +62,7 @@ class Contract:
     outcome: Outcome
     services: tuple[Service, ...]
     limits: Mapping[str, int] = field(default_factory=dict)
+    limit_reasons: Mapping[str, str] = field(default_factory=dict)  # why a limit is relaxed
     exceptions: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     ai_tasks: tuple[AiTask, ...] = ()
     merge_mode: str = "approval"
@@ -97,6 +98,11 @@ def contract_problems(data: Mapping[str, Any]) -> list[str]:
     problems += [problem for task in data.get("ai_tasks", []) for problem in ai_task_problems(task)]
     if merge_mode(data) not in MERGE_MODES:
         problems.append(f"merge.mode must be one of {sorted(MERGE_MODES)}")
+    problems += [
+        f"limits.{name} needs a max or a min"
+        for name, entry in data.get("limits", {}).items()
+        if isinstance(entry, Mapping) and not {"max", "min"} & set(entry)
+    ]
     return problems + service_problems(data.get("services", []))
 
 
@@ -113,6 +119,21 @@ def parse_outcome(section: Mapping[str, Any]) -> Outcome:
     )
 
 
+def limit_value(entry: Any) -> int:
+    """A limit is a number, or a table with its bound and the reason it is relaxed (#34)."""
+    if isinstance(entry, Mapping):
+        return int(entry.get("max", entry.get("min", 0)))
+    return int(entry)
+
+
+def limit_reasons(section: Mapping[str, Any]) -> dict[str, str]:
+    return {
+        name: str(entry.get("reason", "")).strip()
+        for name, entry in section.items()
+        if isinstance(entry, Mapping) and str(entry.get("reason", "")).strip()
+    }
+
+
 def parse_contract(data: Mapping[str, Any]) -> Contract:
     problems = contract_problems(data)
     if problems:
@@ -123,7 +144,8 @@ def parse_contract(data: Mapping[str, Any]) -> Contract:
         approver=data["project"]["approver"],
         outcome=parse_outcome(data["outcome"]),
         services=tuple(Service(**service) for service in data["services"]),
-        limits=dict(data.get("limits", {})),
+        limits={name: limit_value(entry) for name, entry in data.get("limits", {}).items()},
+        limit_reasons=limit_reasons(data.get("limits", {})),
         exceptions={kind: tuple(entries) for kind, entries in data.get("allow", {}).items()},
         ai_tasks=tuple(parse_ai_task(task) for task in data.get("ai_tasks", [])),
         merge_mode=merge_mode(data),

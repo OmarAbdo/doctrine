@@ -7,6 +7,8 @@ from typing import Any, Literal
 Bound = Literal["max", "min"]
 # Allowing a suppression comment would let every other rule be silenced from inside the code.
 NEVER_ALLOWED = frozenset({"suppression_comments"})
+# What keeps a change reviewable: a project never relaxes these, whatever the reason (#34).
+NEVER_RELAXED = frozenset({"item_lines", "item_files", "epic_items"})
 
 
 class LooseningError(ValueError):
@@ -58,17 +60,30 @@ def parse_rule_table(data: Mapping[str, Any]) -> RuleTable:
     )
 
 
-def tighten(table: RuleTable, overrides: Mapping[str, int]) -> RuleTable:
-    """The table with a project's own limits applied; every one must be at least as strict."""
+def tighten(
+    table: RuleTable, overrides: Mapping[str, int], reasons: Mapping[str, str] | None = None
+) -> RuleTable:
+    """The table with a project's own limits applied. A stricter one is free; a looser one needs a
+    written reason (and, through the goalposts gate, the approver), except the review limits."""
     limits = dict(table.limits)
     for name, value in overrides.items():
         if name not in limits:
             raise ValueError(f"unknown limit {name}")
         wanted = limits[name].with_value(value)
         if wanted.is_looser_than(limits[name]):
-            raise LooseningError(f"limit {name} may only get stricter than {limits[name].value}")
+            refuse_relaxing(name, limits[name].value, (reasons or {}).get(name, ""))
         limits[name] = wanted
     return replace(table, limits=limits)
+
+
+def refuse_relaxing(name: str, current: int, reason: str) -> None:
+    if name in NEVER_RELAXED:
+        raise LooseningError(f"limit {name} is never relaxed: split the work instead")
+    if not reason:
+        raise LooseningError(
+            f"limit {name} relaxes past {current} only with a reason: "
+            f'{name} = {{ max = <n>, reason = "..." }}'
+        )
 
 
 def allow(table: RuleTable, exceptions: Mapping[str, tuple[str, ...]]) -> RuleTable:

@@ -42,8 +42,12 @@ pytest-timeout fails.
 timeout. **Names:** words, not abbreviations. `cfg`, `msg`, `tmp`, `val`, `res` and 24 more are
 banned.
 
-**Who may change it:** a project may tighten any limit in its `doctrine.toml` `[limits]` for free.
-Loosening one, in a project or in this table, waits for Omar's approval.
+**Who may change it:** a project may tighten any limit in its `doctrine.toml` `[limits]` for free
+(`parameters = 3`). It may relax one only with a written reason next to the number
+(`parameters = { max = 6, reason = "the solver's math takes six inputs" }`), and the goalposts
+gate holds that until the approver signs off (#34). `doctrine check` refuses a looser number
+without a reason. The review limits (`item_lines`, `item_files`, `epic_items`) are never
+relaxed. Loosening this table itself, for every project, also waits for Omar's approval.
 
 **Exceptions:** a project may lift one ban in named files, in `doctrine.toml`:
 

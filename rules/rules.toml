@@ -1,7 +1,8 @@
 # The universal rule table: the one source of truth for every language profile.
 #
 # A "max" limit may only go down and a "min" limit only up. A project may tighten any limit in its
-# doctrine.toml without approval; loosening one needs Omar's approval on the pull request.
+# doctrine.toml without approval. It may relax one with a written reason ({ max = 6, reason = "..." })
+# and its approver's sign-off on the pull request, except item_lines, item_files and epic_items.
 
 [limits]
 function_lines = { max = 40 }        # lines of one function or method, signature included
