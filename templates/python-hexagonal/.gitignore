@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 .doctrine/
 .pytest_cache/
+.testmondata*
 .mypy_cache/
 .ruff_cache/
 .coverage

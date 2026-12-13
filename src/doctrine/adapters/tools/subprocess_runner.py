@@ -104,3 +104,21 @@ class LeavingOut:
         if name in self.left_out:
             return ToolResult(name=name, passed=True, output=f"{name} left to another gate")
         return self.runner.run(name, arguments)
+
+
+# pytest-testmon records the code each test ran. "affected" runs only the tests whose code
+# changed since; "full" runs them all and records them afresh (decision D30).
+SELECTIONS = {"affected": "--testmon", "full": "--testmon-noselect"}
+
+
+@dataclass(frozen=True)
+class Selecting:
+    """A runner whose pytest runs select the tests through pytest-testmon's record."""
+
+    runner: ToolRunner
+    selection: str = "affected"
+
+    def run(self, name: str, arguments: Sequence[str]) -> ToolResult:
+        if name == "pytest":
+            arguments = [*arguments, SELECTIONS[self.selection]]
+        return self.runner.run(name, arguments)

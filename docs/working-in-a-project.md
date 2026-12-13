@@ -42,6 +42,10 @@ A service's tests run on 4 worker processes at once (pytest-xdist), in the check
 `doctrine test` without paths; `doctrine test <paths>` runs them one at a time. A service sets
 its own number with `test_workers` in its `[[services]]` entry; 1 runs one test at a time.
 
+They run only the tests whose code changed since they last ran (pytest-testmon keeps the record
+in `.testmondata`), so a check right after a green `doctrine test` runs almost none. `--full` runs
+every test, in `doctrine check --full` and `doctrine test --full`; a release always does (D30).
+
 **5. Finish.** Commit on the item branch, then run `doctrine item done`. It refuses while a
 feature or fix has no recorded red run, while the last check didn't pass, or when a test went red
 after it. Then push and open a pull request:

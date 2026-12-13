@@ -23,7 +23,9 @@ def rules_gate(cwd: Path, _base: str) -> int:
     """Every rule, the tests left to the coverage gate, which runs them under coverage: one run
     of the suite, not two. A release skips the coverage gate, so its tests run here."""
     release = release_gate.is_release(GitRepository(load_project(cwd).root))
-    return check_command(cwd, frozenset() if release else frozenset({"pytest"}))
+    if release:
+        return check_command(cwd, selection="full")
+    return check_command(cwd, frozenset({"pytest"}))
 
 
 GATES: tuple[tuple[str, Gate], ...] = (

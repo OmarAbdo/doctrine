@@ -1,0 +1,4 @@
+id = "107"
+title = "doctrine test and doctrine check run only the tests their changes affect"
+kind = "feature"
+scope = ["requirements/tools.in", "requirements/tools.txt", ".gitignore", "templates/python-hexagonal/.gitignore", "src/doctrine/adapters/tools/subprocess_runner.py", "src/doctrine/adapters/cli/commands/check_commands.py", "src/doctrine/adapters/cli/main.py", "src/doctrine/adapters/cli/gates/all_gates.py", "docs/decisions.md", "docs/working-in-a-project.md"]

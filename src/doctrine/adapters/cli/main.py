@@ -36,10 +36,12 @@ Handler = Callable[[argparse.Namespace], int]
 
 
 def work_parsers(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-    commands.add_parser("check", help="run every rule on every service")
+    check = commands.add_parser("check", help="run every rule on every service")
+    check.add_argument("--full", action="store_true", help="every test, not only the affected")
     commands.add_parser("precommit", help="the pre-commit hook: check, unless already checked")
     test = commands.add_parser("test", help="run the tests and record the run as evidence")
     test.add_argument("paths", nargs="*")
+    test.add_argument("--full", action="store_true", help="every test, not only the affected")
     item = commands.add_parser("item", help="the one change in progress").add_subparsers(
         dest="action", required=True
     )
@@ -116,11 +118,16 @@ def parser() -> argparse.ArgumentParser:
     return root
 
 
+def selection(arguments: argparse.Namespace) -> str:
+    """Which tests a check or test run runs: the affected ones, or all with --full (D30)."""
+    return "full" if arguments.full else "affected"
+
+
 def dispatch(arguments: argparse.Namespace, cwd: Path) -> int:
     simple: dict[str, Handler] = {
-        "check": lambda _: check_commands.check_command(cwd),
+        "check": lambda args: check_commands.check_command(cwd, selection=selection(args)),
         "precommit": lambda _: check_commands.precommit_command(cwd),
-        "test": lambda args: check_commands.test_command(cwd, args.paths),
+        "test": lambda args: check_commands.test_command(cwd, args.paths, selection(args)),
         "hook": lambda args: run_hook(args.event),
         "selftest": lambda _: selftest_command.selftest_command(),
         "stats": lambda _: stats_command.stats_command(cwd),

@@ -318,3 +318,21 @@ decision here, keeping the old one struck through below it.
   once its gates pass.
 - **Where:** `domain/governance/merging.py`, `adapters/cli/gates/merge_gate.py`, the `merge` job
   in `.github/workflows/self.yml`.
+
+## D30. An item runs the tests its change affects; the whole suite runs once per epic
+
+- **When, who:** 2026-12-11, Omar, after measuring doctrine's suite (the epic's speed plan, #72,
+  #73, #74).
+- **What:** `doctrine test` and `doctrine check` run only the tests whose code changed since they
+  last ran (pytest-testmon records the code each test runs). `--full` runs them all. The evidence
+  log says which. A release's rules gate always runs them all.
+- **Why:** each item ran the whole suite about four times, so every item's wait grew with every
+  test ever written. Omar refused that growth: an item's tests should cost what its change
+  touches.
+- **Accepted risk:** a break the selection misses is found later, at the latest by the whole run
+  of an epic's pull request or a release. Small epics keep that search short.
+- **Rejected:** a time budget for the whole suite; a full run after every merge into an epic; a
+  full run at night.
+- **Replaces:** D24's rejection of running only the affected tests.
+- **Where:** `adapters/tools/subprocess_runner.py` (`Selecting`),
+  `adapters/cli/commands/check_commands.py`, `adapters/cli/gates/all_gates.py`.

@@ -16,8 +16,18 @@ from doctrine.adapters.tools.git_repository import (
     working_tree_id,
 )
 from doctrine.adapters.tools.project_environment import ProjectEnvironment, import_roots
-from doctrine.adapters.tools.subprocess_runner import LeavingOut, SubprocessRunner, TimeLimits
-from doctrine.application.check import CheckReport, arguments_for_tests, check_python_service
+from doctrine.adapters.tools.subprocess_runner import (
+    LeavingOut,
+    Selecting,
+    SubprocessRunner,
+    TimeLimits,
+)
+from doctrine.application.check import (
+    CheckReport,
+    arguments_for_tests,
+    check_python_service,
+    judged,
+)
 
 
 def runner_for(project: Project) -> SubprocessRunner:
@@ -34,9 +44,12 @@ def report_lines(service_name: str, report: CheckReport) -> list[str]:
     return lines
 
 
-def check_command(cwd: Path, left_out: frozenset[str] = frozenset()) -> int:
+def check_command(
+    cwd: Path, left_out: frozenset[str] = frozenset(), selection: str = "affected"
+) -> int:
     project = load_project(cwd)
-    runner, passed, started = LeavingOut(runner_for(project), left_out), True, time.monotonic()
+    runner = LeavingOut(Selecting(runner_for(project), selection), left_out)
+    passed, started = True, time.monotonic()
     for service in project.contract.services:
         if service.profile != "python":
             complain(f"{service.name}: the {service.profile} profile isn't built yet; check FAILED")
@@ -47,7 +60,8 @@ def check_command(cwd: Path, left_out: frozenset[str] = frozenset()) -> int:
         passed = passed and report.passed
     state = StateStore(project.root)
     without = f"without {', '.join(sorted(left_out))}" if left_out else ""
-    EvidenceLog(project.root).record("check", "passed" if passed else "failed", detail=without)
+    detail = without or tests_run(selection)
+    EvidenceLog(project.root).record("check", "passed" if passed else "failed", detail=detail)
     record_duration(project.root, "check", time.monotonic() - started)
     if passed:
         state.update(unchecked=False, stop_blocks=0, checked_tree=tree_of(project.root))
@@ -76,14 +90,21 @@ def precommit_command(cwd: Path) -> int:
     return check_command(cwd)
 
 
-def test_command(cwd: Path, paths: list[str]) -> int:
+def tests_run(selection: str) -> str:
+    """What the evidence log says ran."""
+    return "all tests" if selection == "full" else "affected tests"
+
+
+def test_command(cwd: Path, paths: list[str], selection: str = "affected") -> int:
     project = load_project(cwd)
     targets = paths or sorted({service.tests for service in project.contract.services})
     started = time.monotonic()
     arguments = arguments_for_tests(project.contract.services, paths)
-    result = runner_for(project).run("pytest", arguments)
+    # Nothing left to run (every test passed on code that hasn't changed since) is green.
+    result = judged(Selecting(runner_for(project), selection).run("pytest", arguments))
     outcome = "green" if result.passed else "red"
-    EvidenceLog(project.root).record("test", outcome, detail=" ".join(targets))
+    detail = f"{' '.join(targets)}; {tests_run(selection)}"
+    EvidenceLog(project.root).record("test", outcome, detail=detail)
     record_duration(project.root, "test", time.monotonic() - started)
     say(shorten(result.output))
     say(f"Recorded a {outcome} test run.")
