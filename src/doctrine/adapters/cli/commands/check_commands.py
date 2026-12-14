@@ -24,7 +24,8 @@ from doctrine.adapters.tools.subprocess_runner import (
 )
 from doctrine.application.check import (
     CheckReport,
-    arguments_for_tests,
+    has_alone_tests,
+    runs_of_tests,
     check_python_service,
     judged,
 )
@@ -95,17 +96,25 @@ def tests_run(selection: str) -> str:
     return "all tests" if selection == "full" else "affected tests"
 
 
+def project_test_runs(project: Project, paths: list[str]) -> list[list[str]]:
+    """The project's test runs: in parallel, and those marked alone after them."""
+    services = project.contract.services
+    alone = any(has_alone_tests(project.sources(service).tests) for service in services)
+    return runs_of_tests(services, paths, alone=alone)
+
+
 def test_command(cwd: Path, paths: list[str], selection: str = "affected") -> int:
     project = load_project(cwd)
     targets = paths or sorted({service.tests for service in project.contract.services})
     started = time.monotonic()
-    arguments = arguments_for_tests(project.contract.services, paths)
+    runner = Selecting(runner_for(project), selection)
     # Nothing left to run (every test passed on code that hasn't changed since) is green.
-    result = judged(Selecting(runner_for(project), selection).run("pytest", arguments))
-    outcome = "green" if result.passed else "red"
+    results = [judged(runner.run("pytest", run)) for run in project_test_runs(project, paths)]
+    passed = all(each.passed for each in results)
+    outcome = "green" if passed else "red"
     detail = f"{' '.join(targets)}; {tests_run(selection)}"
     EvidenceLog(project.root).record("test", outcome, detail=detail)
     record_duration(project.root, "test", time.monotonic() - started)
-    say(shorten(result.output))
+    say(shorten("\n".join(each.output for each in results)))
     say(f"Recorded a {outcome} test run.")
-    return 0 if result.passed else 1
+    return 0 if passed else 1

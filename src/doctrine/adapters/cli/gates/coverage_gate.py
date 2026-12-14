@@ -9,7 +9,8 @@ from doctrine.adapters.cli.console import complain, load_project, say, shorten
 from doctrine.adapters.cli.gates.release_gate import RELEASE_LEFT_TO_ITEMS, is_release
 from doctrine.adapters.storage.project_files import Project
 from doctrine.adapters.tools.git_repository import GitRepository
-from doctrine.application.check import NO_TESTS_COLLECTED, arguments_for_tests
+from doctrine.adapters.cli.commands.check_commands import project_test_runs
+from doctrine.application.check import NO_TESTS_COLLECTED
 from doctrine.application.python_tools import coverage_settings
 
 REPORT_FILE = "coverage.xml"
@@ -47,15 +48,18 @@ def measure(project: Project, settings: str) -> int | None:
     """The suite under coverage, on the service's workers, into REPORT_FILE; the gate's answer
     when there is nothing more to judge, None when diff-cover decides."""
     runner = runner_for(project)
-    tests = arguments_for_tests(project.contract.services, [])
     # The plugin measures the tests where they run, the workers included, not what they start.
-    measured = runner.run("pytest", ["-p", "doctrine_coverage", *tests])
-    if measured.exit_code == NO_TESTS_COLLECTED:
+    runs = [
+        runner.run("pytest", ["-p", "doctrine_coverage", *run])
+        for run in project_test_runs(project, [])
+    ]
+    if all(run.exit_code == NO_TESTS_COLLECTED for run in runs):
         # A new project before its first test; the test_kinds rule demands one for every module.
         say("No tests yet: the project has no code for this pull request's lines to cover.")
         return 0
-    if not measured.passed:
-        complain(f"The tests failed under coverage:\n{shorten(measured.output)}")
+    failed = [run for run in runs if not run.passed and run.exit_code != NO_TESTS_COLLECTED]
+    if failed:
+        complain(f"The tests failed under coverage:\n{shorten(failed[0].output)}")
         return 1
     runner.run("coverage", ["combine", settings])
     runner.run("coverage", ["xml", settings, "-o", REPORT_FILE])

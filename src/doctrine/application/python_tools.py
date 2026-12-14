@@ -118,7 +118,22 @@ def coverage_settings(sources: list[str], data_file: str) -> str:
     return "\n".join(lines) + "\n"
 
 
-def tool_commands(rules: RuleTable, service: Service) -> list[ToolCommand]:
+ALONE = "alone"  # the marker of a test that can't share the PC with others (a window, a port)
+ALONE_MARK = f"mark.{ALONE}"
+
+
+def split_runs(folders: list[str], workers: int, *, alone: bool) -> list[list[str]]:
+    """The tests on their workers, then those marked alone one at a time; one run when there are
+    none, or when there is one worker anyway."""
+    if workers <= 1:
+        return [[*QUIET, *folders]]
+    parallel_run = [*QUIET, *parallel(workers), *folders]
+    if not alone:
+        return [parallel_run]
+    return [[*parallel_run, "-m", f"not {ALONE}"], [*QUIET, "-m", ALONE, *folders]]
+
+
+def tool_commands(rules: RuleTable, service: Service, *, alone: bool = False) -> list[ToolCommand]:
     paths = [service.path, service.tests]
     return [
         ruff_check(rules, paths),
@@ -134,5 +149,8 @@ def tool_commands(rules: RuleTable, service: Service) -> list[ToolCommand]:
         ),
         pylint_check(rules, paths),
         ToolCommand("mypy", ["--strict", "--explicit-package-bases", service.path]),
-        ToolCommand("pytest", [*QUIET, *parallel(service.test_workers), service.tests]),
+        *(
+            ToolCommand("pytest", run)
+            for run in split_runs([service.tests], service.test_workers, alone=alone)
+        ),
     ]

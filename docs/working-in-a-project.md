@@ -40,7 +40,9 @@ works until it has passed. The Stop hook sends unproven claims back.
 
 A service's tests run on 4 worker processes at once (pytest-xdist), in the check and in a
 `doctrine test` without paths; `doctrine test <paths>` runs them one at a time. A service sets
-its own number with `test_workers` in its `[[services]]` entry; 1 runs one test at a time.
+its own number with `test_workers` in its `[[services]]` entry; 1 runs one test at a time. A test
+that can't share the PC with others (a window, a browser, a port) is marked `@pytest.mark.alone`:
+it runs after the parallel run, one at a time.
 
 They run only the tests whose code changed since they last ran (pytest-testmon keeps the record
 in `.testmondata`), so a check right after a green `doctrine test` runs almost none. `--full` runs

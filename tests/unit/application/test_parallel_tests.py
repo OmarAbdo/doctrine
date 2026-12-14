@@ -5,7 +5,7 @@ files stays serial, since starting the workers costs more than a few tests take.
 
 import pytest
 
-from doctrine.application.check import arguments_for_tests
+from doctrine.application.check import runs_of_tests
 from doctrine.application.python_tools import tool_commands
 from doctrine.domain.governance.contract import ContractError, Service, parse_contract
 from doctrine.domain.rules.table import parse_rule_table
@@ -65,12 +65,12 @@ def test_workers_must_be_a_whole_number_from_1(workers: object) -> None:
 
 
 def test_doctrine_test_without_paths_runs_every_service_in_parallel() -> None:
-    arguments = arguments_for_tests((SERVICE,), [])
+    (arguments,) = runs_of_tests((SERVICE,), [])
     assert arguments[-1] == "tests"
     assert arguments[arguments.index("-n") + 1] == "4"
 
 
 def test_doctrine_test_with_paths_runs_them_one_at_a_time() -> None:
-    arguments = arguments_for_tests((SERVICE,), ["tests/unit/test_title.py"])
+    (arguments,) = runs_of_tests((SERVICE,), ["tests/unit/test_title.py"])
     assert arguments[-1] == "tests/unit/test_title.py"
     assert "-n" not in arguments

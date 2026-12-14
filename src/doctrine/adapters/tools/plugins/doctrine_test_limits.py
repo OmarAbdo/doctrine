@@ -18,6 +18,9 @@ def pytest_configure(config: pytest.Config) -> None:
     """Without pytest-timeout every limit would be a silent no-op."""
     if not config.pluginmanager.hasplugin("timeout"):
         raise pytest.UsageError("doctrine's test limits need pytest-timeout (requirements)")
+    config.addinivalue_line(
+        "markers", "alone: runs after the parallel run, one at a time (a window, a port)"
+    )
 
 
 def is_unit(item: pytest.Item) -> bool:

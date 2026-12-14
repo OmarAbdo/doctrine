@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 
 from doctrine.application.ports import ToolResult, ToolRunner
-from doctrine.application.python_tools import QUIET, parallel, tool_commands
+from doctrine.application.python_tools import ALONE_MARK, QUIET, split_runs, tool_commands
 from doctrine.domain.governance.contract import Service
 from doctrine.domain.rules.findings import Finding
 from doctrine.domain.rules.names import NamePolicy
@@ -97,20 +97,26 @@ def source_findings(service: Service, rules: RuleTable, sources: ServiceSources)
     return findings + kind_of_test_findings(package, modules, sources.tests)
 
 
-def arguments_for_tests(services: tuple[Service, ...], paths: list[str]) -> list[str]:
+def runs_of_tests(
+    services: tuple[Service, ...], paths: list[str], *, alone: bool = False
+) -> list[list[str]]:
     """`doctrine test`: named test files run one at a time, since starting workers costs more
-    than a few tests take; with none named, every service's tests run in parallel."""
+    than a few tests take; with none named, every service's tests run in parallel, those marked
+    alone after them."""
     if paths:
-        return [*QUIET, *paths]
+        return [[*QUIET, *paths]]
     workers = max(service.test_workers for service in services)
-    folders = sorted({service.tests for service in services})
-    return [*QUIET, *parallel(workers), *folders]
+    return split_runs(sorted({service.tests for service in services}), workers, alone=alone)
+
+
+def has_alone_tests(tests: Mapping[str, str]) -> bool:
+    return any(ALONE_MARK in source for source in tests.values())
 
 
 def check_python_service(
     service: Service, rules: RuleTable, sources: ServiceSources, runner: ToolRunner
 ) -> CheckReport:
-    commands = tool_commands(rules, service)
+    commands = tool_commands(rules, service, alone=has_alone_tests(sources.tests))
     tools = [judged(runner.run(command.name, command.arguments)) for command in commands]
     return CheckReport(findings=source_findings(service, rules, sources), tools=tools)
 
