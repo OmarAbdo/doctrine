@@ -40,6 +40,12 @@ class Finished:
         return git(self.remote, "branch", "--list")
 
 
+@pytest.fixture(autouse=True)
+def no_saved_token(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """These tests decide the token themselves: Claude's real one on this PC stays out."""
+    monkeypatch.setattr(Path, "home", staticmethod(lambda: tmp_path / "home"))
+
+
 @pytest.fixture
 def finished(project: Path, tmp_path: Path) -> Finished:
     bare = tmp_path / "origin.git"

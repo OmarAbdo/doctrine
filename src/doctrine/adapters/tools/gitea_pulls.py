@@ -4,7 +4,9 @@ import json
 import re
 import urllib.error
 import urllib.request
+from collections.abc import Mapping
 from dataclasses import dataclass
+from pathlib import Path
 
 TIMEOUT_SECONDS = 60
 REMOTE = re.compile(r"^(https?://[^/]+)/([^/]+/[^/]+?)(?:\.git)?/?$")
@@ -12,6 +14,14 @@ REMOTE = re.compile(r"^(https?://[^/]+)/([^/]+/[^/]+?)(?:\.git)?/?$")
 
 class ForgeError(RuntimeError):
     pass
+
+
+def gitea_token(environment: Mapping[str, str], home: Path) -> str:
+    """GITEA_TOKEN, else the token Omar created for Claude's Gitea user, else none. Never shown."""
+    if environment.get("GITEA_TOKEN"):
+        return environment["GITEA_TOKEN"]
+    saved = home / ".config" / "gitea-claude" / "token"
+    return saved.read_text(encoding="utf-8").strip() if saved.is_file() else ""
 
 
 @dataclass(frozen=True)

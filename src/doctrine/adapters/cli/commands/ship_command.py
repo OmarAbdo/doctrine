@@ -8,7 +8,7 @@ from doctrine.adapters.cli.commands.item_commands import item_done
 from doctrine.adapters.cli.console import complain, load_project, say
 from doctrine.adapters.storage.state_store import StateStore
 from doctrine.adapters.tools.git_repository import GitError, GitRepository
-from doctrine.adapters.tools.gitea_pulls import Forge, ForgeError, PullRequest
+from doctrine.adapters.tools.gitea_pulls import Forge, ForgeError, PullRequest, gitea_token
 from doctrine.domain.governance.description import description_problems
 
 
@@ -36,9 +36,9 @@ def item_ship(cwd: Path, body_file: Path, base: str) -> int:
 
 
 def open_pull_request(git: GitRepository, pull: PullRequest) -> int:
-    """With GITEA_TOKEN and an https origin, on Gitea; otherwise the page to open it by hand."""
+    """With a Gitea token and an https origin, on Gitea; otherwise the page to open it by hand."""
     forge = Forge.from_remote(git.git("remote", "get-url", "origin"))
-    token = os.environ.get("GITEA_TOKEN", "")
+    token = gitea_token(os.environ, Path.home())
     if forge is None or not token:
         where = forge.compare_url(pull.base, pull.head) if forge else "the forge"
         say(f"Pushed {pull.head}. Open its pull request into {pull.base} at {where}.")

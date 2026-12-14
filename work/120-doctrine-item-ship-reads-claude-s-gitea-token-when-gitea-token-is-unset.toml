@@ -1,0 +1,4 @@
+id = "120"
+title = "doctrine item ship reads Claude's Gitea token when GITEA_TOKEN is unset"
+kind = "feature"
+scope = ["src/doctrine/adapters/cli/commands/ship_command.py", "docs/working-in-a-project.md", "src/doctrine/adapters/tools/gitea_pulls.py"]
