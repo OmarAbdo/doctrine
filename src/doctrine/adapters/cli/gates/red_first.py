@@ -31,26 +31,42 @@ def changed_tests(project: Project, git: GitRepository, base: str) -> list[str]:
     ]
 
 
-def run_on_base(project: Project, git: GitRepository, base: str, tests: list[str]) -> int:
+def run_at(project: Project, revision: str, tests: list[str], copied: list[str]) -> int:
+    """pytest's exit code for these tests in a worktree of `revision`, with the `copied` files of
+    the current tree put in first."""
+    git = GitRepository(project.root)
     folder = Path(tempfile.mkdtemp(prefix="doctrine-base-"))
     try:
-        git.git("worktree", "add", "--detach", str(folder / "tree"), base)
+        git.git("worktree", "add", "--detach", str(folder / "tree"), revision)
         tree = folder / "tree"
-        for path in tests:
+        for path in copied:
             (tree / path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(project.root / path, tree / path)
         python = ProjectEnvironment(project).python()
         limits = TimeLimits.from_rules(project.rules)
         runner = SubprocessRunner(tree, import_roots(project, tree), python, limits)
-        result = runner.run("pytest", ["-q", "-p", "no:cacheprovider", *tests])
-        return (
-            0
-            if result.passed
-            else (NO_TESTS_COLLECTED if result.exit_code == NO_TESTS_COLLECTED else 1)
-        )
+        return runner.run("pytest", ["-q", "-p", "no:cacheprovider", *tests]).exit_code
     finally:
         git.git("worktree", "remove", "--force", str(folder / "tree"))
         shutil.rmtree(folder, ignore_errors=True)
+
+
+def run_on_base(project: Project, base: str, tests: list[str]) -> int:
+    exit_code = run_at(project, base, tests, copied=tests)
+    return 0 if exit_code == 0 else (NO_TESTS_COLLECTED if exit_code == NO_TESTS_COLLECTED else 1)
+
+
+def first_breaking_merge(
+    project: Project, git: GitRepository, base: str, failing: list[str]
+) -> str | None:
+    """Step 2.9: the first merge into the epic, oldest first, where the failing tests fail; a test
+    that doesn't exist yet at a merge doesn't fail there. None when they pass at every one."""
+    merges = git.git("log", "--first-parent", "--reverse", "--format=%H %s", f"{base}..HEAD")
+    for line in merges.splitlines():
+        revision, subject = line.split(" ", 1)
+        if run_at(project, revision, failing, copied=[]) == 1:
+            return subject
+    return None
 
 
 def tests_fail_on_base(project: Project, git: GitRepository, base: str) -> RedFirstVerdict:
@@ -59,7 +75,7 @@ def tests_fail_on_base(project: Project, git: GitRepository, base: str) -> RedFi
         return RedFirstVerdict(
             ok=False, message="This item needs a new or changed test; there is none."
         )
-    outcome = run_on_base(project, git, base, tests)
+    outcome = run_on_base(project, base, tests)
     if outcome == 0:
         return RedFirstVerdict(
             ok=False,

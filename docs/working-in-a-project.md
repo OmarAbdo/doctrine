@@ -114,7 +114,9 @@ epic's plan lives in `docs/epics/`.
 
 An epic gathers at most `epic_items` items (10, in the rule table): its whole suite runs once,
 on its pull request into develop, and a break found there is searched among its items (D30).
-`doctrine item start` on a full epic refuses the next item.
+`doctrine item start` on a full epic refuses the next item. When the epic's whole run fails, the
+coverage gate runs the failing tests on each merge into the epic, oldest first, and names the first
+where they fail: the item that broke them.
 
 ## Size
 

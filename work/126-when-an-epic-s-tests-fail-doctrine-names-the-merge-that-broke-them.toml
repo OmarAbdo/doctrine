@@ -1,0 +1,4 @@
+id = "126"
+title = "When an epic's tests fail, doctrine names the merge that broke them"
+kind = "feature"
+scope = ["src/doctrine/adapters/cli/gates/red_first.py", "src/doctrine/adapters/cli/gates/coverage_gate.py", "docs/working-in-a-project.md"]
