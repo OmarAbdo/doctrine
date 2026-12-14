@@ -48,3 +48,10 @@ def test_outside_a_project_it_writes_nothing(
     assert workflow_command(tmp_path) == 1
     assert not (tmp_path / WORKFLOW).exists()
     assert "doctrine init" in capsys.readouterr().err
+
+
+def test_the_rewritten_file_has_lf_line_endings(project: Path) -> None:
+    """Found on 2026-12-14 in AgencyScanner: on Windows it was written with CRLF, which git warned
+    about; every text file is stored with LF (D20)."""
+    assert workflow_command(project) == 0
+    assert b"\r\n" not in (project / WORKFLOW).read_bytes()

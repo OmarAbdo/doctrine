@@ -10,12 +10,10 @@ from doctrine.adapters.cli.gates.red_first import failing_tests, first_breaking_
 from doctrine.adapters.cli.gates.release_gate import RELEASE_LEFT_TO_ITEMS, is_release
 from doctrine.adapters.storage.project_files import Project
 from doctrine.adapters.tools.git_repository import GitRepository
-from doctrine.adapters.tools.subprocess_runner import Selecting, SubprocessRunner
 from doctrine.application.check import NO_TESTS_COLLECTED
 from doctrine.application.python_tools import coverage_settings
 
 REPORT_FILE = "coverage.xml"
-TESTMON_RECORD = ".testmondata"
 SETTINGS = "DOCTRINE_COVERAGE_SETTINGS"  # read by the doctrine_coverage pytest plugin
 
 
@@ -46,21 +44,12 @@ def coverage_command(cwd: Path, base: str) -> int:
     return 0 if result.passed else 1
 
 
-def ci_runner(project: Project) -> SubprocessRunner | Selecting:
-    """An item's tests: only those its change affects, by the testmon record the runner keeps
-    (decision D30, step 2.6); testmon only reads it while coverage measures. An epic's, or one
-    without a record: every test."""
-    runner = runner_for(project)
-    branch = os.environ.get("GITHUB_HEAD_REF") or GitRepository(project.root).current_branch()
-    if branch.startswith("epic/") or not (project.root / TESTMON_RECORD).is_file():
-        return runner
-    return Selecting(runner, "affected")
-
-
 def measure(project: Project, settings: str, base: str) -> int | None:
     """The suite under coverage, on the service's workers, into REPORT_FILE; the gate's answer
     when there is nothing more to judge, None when diff-cover decides."""
-    runner = ci_runner(project)
+    # Every test: diff coverage needs the tests that run the changed lines, whatever a testmon
+    # record says (a record of the item's own code selected none of them; found 2026-12-14).
+    runner = runner_for(project)
     # The plugin measures the tests where they run, the workers included, not what they start.
     runs = [
         runner.run("pytest", ["-p", "doctrine_coverage", *run])

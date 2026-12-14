@@ -85,7 +85,8 @@ def workflow_command(cwd: Path) -> int:
     values = placeholders(contract["name"], contract["approver"])
     written = root / CI_WORKFLOW
     written.parent.mkdir(parents=True, exist_ok=True)
-    written.write_text(fill((TEMPLATE / CI_WORKFLOW).read_text(encoding="utf-8"), values), "utf-8")
+    text = fill((TEMPLATE / CI_WORKFLOW).read_text(encoding="utf-8"), values)
+    written.write_text(text, encoding="utf-8", newline="\n")
     say(f"{CI_WORKFLOW} now runs doctrine {__version__}'s gates; set doctrine_version to match.")
     return 0
 

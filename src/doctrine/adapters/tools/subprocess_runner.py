@@ -24,6 +24,7 @@ TIMEOUT_SECONDS = 900  # the other tools' cap; a test run is limited per test in
 TEST_TOOLS = frozenset({"pytest", "coverage"})
 PLUGIN = "doctrine_test_limits"
 CORES_PLUGIN = "doctrine_cores"  # one CPU core per test process
+OUTER_HOOKS = frozenset({"COVERAGE_PROCESS_START"})  # never passed on to a tool doctrine runs
 PINNED = "DOCTRINE_PINNED"  # set in a process doctrine_cores pinned, and in all it starts
 PLUGINS = Path(__file__).resolve().parent / "plugins"
 
@@ -76,8 +77,12 @@ class SubprocessRunner:
     def environment(self) -> dict[str, str]:
         paths = [str(path) for path in self.import_roots]
         limits = "" if self.limits is None else self.limits.pytest_options()
+        # An outer measurement's subprocess hook (testmon sets it in the tests it records) would
+        # start its coverage in every tool doctrine runs, before the coverage gate's own: the gate
+        # then saw no data (found 2026-12-14).
+        inherited = {name: value for name, value in os.environ.items() if name not in OUTER_HOOKS}
         return {
-            **os.environ,
+            **inherited,
             **cores_for_tests(),
             "PYTEST_ADDOPTS": f"{limits} -p {CORES_PLUGIN}".strip(),
             "PYTHON_CPU_COUNT": "1",
