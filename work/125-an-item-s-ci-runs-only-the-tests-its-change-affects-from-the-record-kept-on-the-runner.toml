@@ -1,0 +1,4 @@
+id = "125"
+title = "An item's CI runs only the tests its change affects, from the record kept on the runner"
+kind = "feature"
+scope = ["src/doctrine/adapters/cli/gates/coverage_gate.py", ".github/workflows/self.yml", "docs/working-in-a-project.md", "src/doctrine/adapters/cli/gates/red_first.py"]

@@ -47,9 +47,19 @@ jobs:
         run: python -m pip install --require-hashes -r requirements/tools.txt
       - name: Doctrine from this checkout
         run: echo "PYTHONPATH=$GITHUB_WORKSPACE/src" >> "$GITHUB_ENV"
-      - name: Every rule on doctrine itself (main)
+      # The testmon record of what each test runs (D30), kept on the runner: an item's coverage gate
+      # runs only the tests its change affects; main's run records them all again.
+      - name: The testmon record kept on the runner (Gitea's runner)
+        if: github.server_url != 'https://github.com'
+        run: cp "$(cygpath -m "$USERPROFILE")/.cache/doctrine-ci/testmon/doctrine" .testmondata 2>/dev/null || true
+      - name: Every rule and every test on doctrine itself (main)
         if: github.event_name == 'push'
-        run: python -m doctrine check
+        run: python -m doctrine check --full
+      - name: Keep main's testmon record for the items' runs (Gitea's runner)
+        if: github.event_name == 'push' && github.server_url != 'https://github.com'
+        run: |
+          kept="$(cygpath -m "$USERPROFILE")/.cache/doctrine-ci/testmon"
+          mkdir -p "$kept" && cp .testmondata "$kept/doctrine"
       - name: Every bad sample and bypass attempt is caught
         run: |
           python -m doctrine selftest | tee selftest.txt

@@ -1,5 +1,6 @@
 """The proof that a test was written first: the item's new tests must fail on the code before it."""
 
+import re
 import shutil
 import tempfile
 from dataclasses import dataclass
@@ -54,6 +55,14 @@ def run_at(project: Project, revision: str, tests: list[str], copied: list[str])
 def run_on_base(project: Project, base: str, tests: list[str]) -> int:
     exit_code = run_at(project, base, tests, copied=tests)
     return 0 if exit_code == 0 else (NO_TESTS_COLLECTED if exit_code == NO_TESTS_COLLECTED else 1)
+
+
+FAILED = re.compile(r"^FAILED (\S+?)(?: - |$)", re.MULTILINE)  # pytest's summary of a failure
+
+
+def failing_tests(output: str) -> list[str]:
+    """The tests a pytest run's summary names as failed."""
+    return FAILED.findall(output)
 
 
 def first_breaking_merge(

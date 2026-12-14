@@ -50,6 +50,8 @@ in `.testmondata`), so a check right after a green `doctrine test` runs almost n
 records the non-Python project files each test opens (`.doctrine/reads/`), and reruns a test when
 one of them changes. `--full` runs
 every test, in `doctrine check --full` and `doctrine test --full`; a release always does (D30).
+In CI, an item's coverage gate does the same with the record the runner keeps from main's last
+run; an epic's pull request, and a run without a record, run every test.
 
 **5. Finish.** Commit on the item branch, then run `doctrine item done`. It refuses while a
 feature or fix has no recorded red run, while the last check didn't pass, or when a test went red
