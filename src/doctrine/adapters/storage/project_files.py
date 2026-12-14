@@ -19,9 +19,15 @@ SKIPPED_FOLDERS = frozenset({"__pycache__", ".venv", ".mypy_cache", ".ruff_cache
 
 def find_root(start: Path) -> Path | None:
     for folder in (start, *start.parents):
-        if (folder / CONTRACT_FILE).is_file():
+        if (folder / CONTRACT_FILE).is_file() and not is_template(folder):
             return folder
     return None
+
+
+def is_template(folder: Path) -> bool:
+    """A project template under another project's templates/ folder (doctrine's own
+    templates/python-hexagonal) is part of that project, not one of its own."""
+    return folder.parent.name == "templates" and (folder.parent.parent / CONTRACT_FILE).is_file()
 
 
 def read_toml(path: Path) -> dict[str, object]:

@@ -1,0 +1,4 @@
+id = "119"
+title = "doctrine's project template is part of doctrine's repository, not a project of its own"
+kind = "fix"
+scope = ["src/doctrine/adapters/storage/project_files.py"]
