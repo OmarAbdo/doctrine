@@ -67,6 +67,7 @@ def work_parsers(commands: argparse._SubParsersAction[argparse.ArgumentParser]) 
     init.add_argument("--name", required=True)
     init.add_argument("--approver", required=True)
     commands.add_parser("githook", help="install the pre-commit hook in this project")
+    commands.add_parser("workflow", help="rewrite this project's CI for the installed doctrine")
 
 
 def eval_parsers(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -127,8 +128,8 @@ def selection(arguments: argparse.Namespace) -> str:
     return "full" if arguments.full else "affected"
 
 
-def dispatch(arguments: argparse.Namespace, cwd: Path) -> int:
-    simple: dict[str, Handler] = {
+def commands_without_actions(cwd: Path) -> dict[str, Handler]:
+    return {
         "check": lambda args: check_commands.check_command(cwd, selection=selection(args)),
         "precommit": lambda _: check_commands.precommit_command(cwd),
         "test": lambda args: check_commands.test_command(cwd, args.paths, selection(args)),
@@ -137,12 +138,17 @@ def dispatch(arguments: argparse.Namespace, cwd: Path) -> int:
         "stats": lambda _: stats_command.stats_command(cwd),
         "init": lambda args: init_command.init_command(cwd, args.name, args.approver),
         "githook": lambda _: init_command.githook_command(cwd),
+        "workflow": lambda _: init_command.workflow_command(cwd),
     }
+
+
+def dispatch(arguments: argparse.Namespace, cwd: Path) -> int:
+    simple = commands_without_actions(cwd)
     if arguments.command in simple:
         return simple[arguments.command](arguments)
     actions: dict[tuple[str, str], Handler] = {
-        ("item", "start"): lambda args: item_commands.item_start(
-            cwd, args.kind, args.title, args.scope
+        ("item", "start"): lambda arg: item_commands.item_start(
+            cwd, arg.kind, arg.title, arg.scope
         ),
         ("item", "show"): lambda _: item_commands.item_show(cwd),
         ("item", "scope"): lambda args: item_commands.item_scope(cwd, args.patterns),

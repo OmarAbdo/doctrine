@@ -16,12 +16,13 @@ def permissions(block: str) -> set[tuple[str, str]]:
     return set(PERMISSION.findall(block.split("permissions:", 1)[1].split("\n\n", 1)[0]))
 
 
-def test_the_caller_grants_what_the_shared_gates_request(project: Path) -> None:
-    """A called workflow gets no more than its caller grants; new repositories grant almost none."""
-    caller = (project / ".github" / "workflows" / "doctrine.yml").read_text(encoding="utf-8")
+def test_the_projects_workflow_grants_what_the_gates_read(project: Path) -> None:
+    """New repositories grant almost nothing. The project's own workflow runs the gates since
+    step 1.1, so it grants what the shared one requested: reading the code and the pull request."""
+    workflow = (project / ".github" / "workflows" / "doctrine.yml").read_text(encoding="utf-8")
     requested = permissions(GATES.read_text(encoding="utf-8"))
     assert requested
-    assert requested <= permissions(caller.split("gates:", 1)[1])
+    assert requested <= permissions(workflow)
 
 
 def test_a_project_without_tests_yet_passes_the_coverage_gate(project: Path) -> None:

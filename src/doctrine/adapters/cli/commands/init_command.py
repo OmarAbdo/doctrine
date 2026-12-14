@@ -2,6 +2,7 @@
 
 import re
 import subprocess
+import tomllib
 from pathlib import Path
 
 from doctrine import __version__
@@ -11,6 +12,7 @@ from doctrine.adapters.tools.git_repository import NO_DAEMON
 
 TEMPLATE = DOCTRINE_HOME / "templates" / "python-hexagonal"
 DOCTRINE_REPOSITORY = "OmarAbdo/doctrine"
+CI_WORKFLOW = ".github/workflows/doctrine.yml"
 PRE_COMMIT = (
     "#!/bin/sh\n"
     "# Installed by doctrine init: every commit passes doctrine check first, unless the last\n"
@@ -68,6 +70,23 @@ def githook_command(cwd: Path) -> int:
         return 1
     install_git_hook(root)
     say(f"Pre-commit hook installed in {root}: every commit passes doctrine check first.")
+    return 0
+
+
+def workflow_command(cwd: Path) -> int:
+    """The project's CI workflow, rewritten from the template for the installed doctrine release:
+    one step, `doctrine ci all`, which Gitea's runner runs (a call to a shared workflow it never
+    started). A guarded file: its pull request waits for the approver."""
+    root = find_root(cwd)
+    if root is None:
+        complain(f"{cwd} is not inside a doctrine project; start one with `doctrine init`.")
+        return 1
+    contract = tomllib.loads((root / CONTRACT_FILE).read_text(encoding="utf-8"))["project"]
+    values = placeholders(contract["name"], contract["approver"])
+    written = root / CI_WORKFLOW
+    written.parent.mkdir(parents=True, exist_ok=True)
+    written.write_text(fill((TEMPLATE / CI_WORKFLOW).read_text(encoding="utf-8"), values), "utf-8")
+    say(f"{CI_WORKFLOW} now runs doctrine {__version__}'s gates; set doctrine_version to match.")
     return 0
 
 

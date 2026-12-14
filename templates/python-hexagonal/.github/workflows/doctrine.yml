@@ -1,15 +1,54 @@
-# Doctrine's gates on every pull request. This file is guarded: changing it needs the approver.
+# Doctrine's gates on every pull request, in one step: `doctrine ci all`, run by the doctrine
+# release this project is pinned to. This file is guarded: changing it needs the approver.
+# `doctrine workflow` rewrites it for the installed doctrine release.
 name: doctrine
 
 on:
   pull_request:
 
+permissions:
+  contents: read
+  pull-requests: read
+
 jobs:
-  gates:
-    # A called workflow gets no more than this job grants; new repositories grant almost nothing.
-    permissions:
-      contents: read
-      pull-requests: read
-    uses: {{doctrine_repository}}/.github/workflows/project-gates.yml@v{{version}}
-    with:
-      doctrine_ref: v{{version}}
+  # Named like doctrine's own check: branch protection on develop requires `self`.
+  self:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Gitea's runner runs on Omar's Windows PC in host mode, where steps would default to PowerShell.
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Doctrine {{version}}, the release this project is pinned to
+        run: |
+          rm -rf .doctrine-home
+          git clone -q --depth 1 --branch v{{version}} https://github.com/{{doctrine_repository}}.git .doctrine-home
+      - uses: actions/setup-python@v5
+        if: github.server_url == 'https://github.com'
+        with:
+          python-version: "3.13"
+      # Built once per version of doctrine's pinned tools and kept between jobs.
+      - name: The pinned tools, kept while they are unchanged (Gitea's runner)
+        if: github.server_url != 'https://github.com'
+        run: |
+          tools="$(cygpath -m "$USERPROFILE")/.cache/doctrine-ci/tools-$(sha256sum .doctrine-home/requirements/tools.txt | cut -c1-16)"
+          if [ ! -f "$tools/complete" ]; then
+            rm -rf "$tools"
+            python -m venv "$tools"
+            "$tools/Scripts/python.exe" -m pip install --require-hashes -r .doctrine-home/requirements/tools.txt
+            touch "$tools/complete"
+          fi
+          echo "$tools/Scripts" >> "$GITHUB_PATH"
+      - name: The pinned tools (GitHub)
+        if: github.server_url == 'https://github.com'
+        run: python -m pip install --require-hashes -r .doctrine-home/requirements/tools.txt
+      - name: Doctrine from its release
+        run: echo "PYTHONPATH=$GITHUB_WORKSPACE/.doctrine-home/src" >> "$GITHUB_ENV"
+      - name: Every rule and every gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m doctrine ci all --base origin/${{ github.event.pull_request.base.ref }}

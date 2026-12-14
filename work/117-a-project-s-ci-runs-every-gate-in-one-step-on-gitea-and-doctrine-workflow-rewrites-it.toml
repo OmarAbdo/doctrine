@@ -1,0 +1,4 @@
+id = "117"
+title = "A project's CI runs every gate in one step on Gitea, and doctrine workflow rewrites it"
+kind = "feature"
+scope = ["templates/python-hexagonal/.github/workflows/doctrine.yml", "src/doctrine/adapters/cli/commands/init_command.py", "src/doctrine/adapters/cli/main.py", "docs/new-project.md"]

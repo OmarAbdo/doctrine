@@ -72,13 +72,15 @@ before it ships (docs/evals.md). Log real traces from day one: they are what Oma
 
 ## Pinning: which doctrine a project runs
 
-The project's `.github/workflows/doctrine.yml` calls
-`OmarAbdo/doctrine/.github/workflows/project-gates.yml@v<version>`. Its `doctrine.toml` has
-`doctrine_version`, the version of doctrine that created it. The CI gates are therefore the ones of
-that release tag. The hooks on the PC are always the newest release.
+The project's `.github/workflows/doctrine.yml` clones doctrine at `v<version>` and runs one step,
+`doctrine ci all`; its job is named `self`, so develop's branch rule requires
+`doctrine / self (pull_request)`. Its `doctrine.toml` has `doctrine_version`. The CI gates are
+therefore the ones of that release tag. The hooks on the PC are always the newest release.
 
-**To move a project to a newer doctrine:** change both the workflow's tag and `doctrine_version`
-in one item. Both are guarded, so Omar approves it.
+**To move a project to a newer doctrine:** Omar runs `doctrine workflow` in it (the workflow is a
+protected file, which Claude doesn't write), and an item sets `doctrine_version` to match. Both are
+guarded, so Omar approves the pull request. A project whose workflow still calls the shared
+`project-gates.yml` never ran on Gitea: `doctrine workflow` replaces it.
 
 ## Releases (doctrine maintainers)
 
