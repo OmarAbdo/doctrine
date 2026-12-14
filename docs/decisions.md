@@ -33,8 +33,8 @@ decision here, keeping the old one struck through below it.
   files) waits for Omar's approval of that exact commit. There is no override in chat, no
   environment switch and no `--force`.
 - **Why:** Omar is busy and automates to save time ("that's exactly why I'm automating stuff"), so
-  approvals must be rare and phone-sized. A chat override would be the leak the framework exists to
-  close.
+  approvals must be rare and small enough to read in full. A chat override would be the leak the
+  framework exists to close.
 - **Where:** `domain/governance/goalposts.py`, `adapters/cli/gates/ci_commands.py`.
 
 ## D4. A bot account does all of Claude's GitHub work
@@ -124,7 +124,7 @@ decision here, keeping the old one struck through below it.
 - **When, who:** 2026-10-22 (#19), Omar asked for it to be built in.
 - **What:** an item may change at most 400 lines (added plus removed) and 15 files. A
   line-ending-only change counts for nothing (#29).
-- **Why:** Omar reviews from his phone. A small pull request gets a real review.
+- **Why:** a small pull request gets a real review; a big one gets skimmed and approved.
 
 ## D14. Every pull request says what changed, why, the proof, and what is not verified
 
@@ -352,3 +352,26 @@ decision here, keeping the old one struck through below it.
 - **Replaces:** D24's rejection of running only the affected tests.
 - **Where:** `adapters/tools/subprocess_runner.py` (`Selecting`),
   `adapters/cli/commands/check_commands.py`, `adapters/cli/gates/all_gates.py`.
+
+## D31. Claude never merges on Gitea
+
+- **When, who:** 2026-12-10, Omar (decision 3 in the review of doctrine).
+- **What:** the command policy's `forge-admin` rule refuses Claude's merges on Gitea: `tea pulls
+  merge`, and the API's `pulls/<n>/merge` through curl or `tea api`, as well as Gitea's admin
+  commands and its settings (branch protection, collaborators, webhooks, keys). A merge happens
+  through the pipeline: CI's `merge` job in auto mode (D29), or Omar.
+- **Why:** an assistant that merges its own work has no gate left. Gitea gave Claude a second way
+  to merge that GitHub's rules didn't cover.
+- **Where:** `domain/safety/command_policy.py` (`forge-admin`), `docs/enforcement.md`.
+
+## D32. Shell writes to source files follow the item and its scope
+
+- **When, who:** 2026-12-10, Omar (decision 4 in the review of doctrine); built in #91.
+- **What:** a shell command that writes files and names a source file is judged like an edit of
+  it: an active item, its scope, and a feature's or fix's red run. Only the commands of a line that
+  write are judged, and text that `cat`, `tee` or `git commit` only write down is not.
+- **Why:** the file tools enforced the item, its scope and red-first; `sed -i`, a redirection or a
+  script did the same change without any of them.
+- **Cost:** a command that reads a source file and writes elsewhere (`grep x src/a.py > out`) is
+  judged as a write of it; a script run from a file (`python script.py`) isn't seen.
+- **Where:** `domain/safety/command_policy.py` (`written_sources`), `application/guard.py`.

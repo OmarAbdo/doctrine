@@ -1,0 +1,4 @@
+id = "121"
+title = "Decisions: no phone in D3 and D13, the review's decisions 3 and 4 written down"
+kind = "chore"
+scope = ["docs/decisions.md"]
