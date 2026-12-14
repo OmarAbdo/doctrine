@@ -38,6 +38,8 @@ jobs:
             python -m venv "$tools"
             "$tools/Scripts/python.exe" -m pip install --require-hashes -r requirements/tools.txt
             touch "$tools/complete"
+            # The tools of older versions are no longer used: one folder at a time.
+            find "$(dirname "$tools")" -maxdepth 1 -name 'tools-*' ! -path "$tools" -exec rm -rf {} +
           fi
           echo "$tools/Scripts" >> "$GITHUB_PATH"
       - name: The pinned tools (GitHub)

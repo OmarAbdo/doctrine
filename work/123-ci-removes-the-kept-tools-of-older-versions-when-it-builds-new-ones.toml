@@ -1,0 +1,4 @@
+id = "123"
+title = "CI removes the kept tools of older versions when it builds new ones"
+kind = "feature"
+scope = [".github/workflows/self.yml", ".github/workflows/full-suite.yml"]
