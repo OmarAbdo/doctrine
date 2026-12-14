@@ -1,0 +1,4 @@
+id = "127"
+title = "A change to a file a test reads reruns that test"
+kind = "feature"
+scope = ["src/doctrine/adapters/tools/subprocess_runner.py", "src/doctrine/adapters/tools/data_reads.py", "src/doctrine/adapters/tools/plugins/doctrine_reads.py", "src/doctrine/adapters/cli/commands/check_commands.py", "docs/working-in-a-project.md"]

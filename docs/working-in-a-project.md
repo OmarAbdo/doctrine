@@ -45,7 +45,9 @@ that can't share the PC with others (a window, a browser, a port) is marked `@py
 it runs after the parallel run, one at a time.
 
 They run only the tests whose code changed since they last ran (pytest-testmon keeps the record
-in `.testmondata`), so a check right after a green `doctrine test` runs almost none. `--full` runs
+in `.testmondata`), so a check right after a green `doctrine test` runs almost none. doctrine also
+records the non-Python project files each test opens (`.doctrine/reads/`), and reruns a test when
+one of them changes. `--full` runs
 every test, in `doctrine check --full` and `doctrine test --full`; a release always does (D30).
 
 **5. Finish.** Commit on the item branch, then run `doctrine item done`. It refuses while a

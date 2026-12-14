@@ -49,7 +49,7 @@ def check_command(
     cwd: Path, left_out: frozenset[str] = frozenset(), selection: str = "affected"
 ) -> int:
     project = load_project(cwd)
-    runner = LeavingOut(Selecting(runner_for(project), selection), left_out)
+    runner = LeavingOut(Selecting(runner_for(project), selection, project.root), left_out)
     passed, started = True, time.monotonic()
     for service in project.contract.services:
         if service.profile != "python":
@@ -107,7 +107,7 @@ def test_command(cwd: Path, paths: list[str], selection: str = "affected") -> in
     project = load_project(cwd)
     targets = paths or sorted({service.tests for service in project.contract.services})
     started = time.monotonic()
-    runner = Selecting(runner_for(project), selection)
+    runner = Selecting(runner_for(project), selection, project.root)
     # Nothing left to run (every test passed on code that hasn't changed since) is green.
     results = [judged(runner.run("pytest", run)) for run in project_test_runs(project, paths)]
     passed = all(each.passed for each in results)

@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from doctrine.adapters.tools.data_reads import stale_tests
 from doctrine.application.ports import ToolResult, ToolRunner
 from doctrine.domain.rules.table import RuleTable
 
@@ -109,16 +110,34 @@ class LeavingOut:
 # pytest-testmon records the code each test ran. "affected" runs only the tests whose code
 # changed since; "full" runs them all and records them afresh (decision D30).
 SELECTIONS = {"affected": "--testmon", "full": "--testmon-noselect"}
+READS = ("-p", "doctrine_reads")  # the plugin that records the files each test reads
+QUIET_RUN = ("-q", "-p", "no:cacheprovider")
 
 
 @dataclass(frozen=True)
 class Selecting:
-    """A runner whose pytest runs select the tests through pytest-testmon's record."""
+    """A runner whose pytest runs select the tests through pytest-testmon's record. Given the
+    project's root, it also records the files each test reads, and reruns the tests whose files
+    changed since (step 2.5)."""
 
     runner: ToolRunner
     selection: str = "affected"
+    root: Path | None = None
 
     def run(self, name: str, arguments: Sequence[str]) -> ToolResult:
-        if name == "pytest":
-            arguments = [*arguments, SELECTIONS[self.selection]]
-        return self.runner.run(name, arguments)
+        if name != "pytest":
+            return self.runner.run(name, arguments)
+        if self.root is None:
+            return self.runner.run(name, [*arguments, SELECTIONS[self.selection]])
+        stale = [test for test in stale_tests(self.root) if self.selection == "affected"]
+        stale = [test for test in stale if (self.root / test.split("::")[0]).is_file()]
+        first = self.runner.run(name, [*arguments, *READS, SELECTIONS[self.selection]])
+        if not stale:
+            return first
+        again = self.runner.run(name, [*QUIET_RUN, *stale, *READS, SELECTIONS["full"]])
+        return ToolResult(
+            name=name,
+            passed=first.passed and again.passed,
+            output=f"{first.output}\n{again.output}",
+            exit_code=first.exit_code or again.exit_code,
+        )
