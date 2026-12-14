@@ -1,7 +1,8 @@
 """A doctrine project on disk: its root, contract, rule table, work items and source files."""
 
+import os
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from doctrine.application.check import ServiceSources
@@ -30,6 +31,16 @@ def is_template(folder: Path) -> bool:
     return folder.parent.name == "templates" and (folder.parent.parent / CONTRACT_FILE).is_file()
 
 
+def one_worker_inside_tests(contract: Contract) -> Contract:
+    """A doctrine run started inside a test (a test that checks a sample project) uses one worker:
+    the test runs on one core already, inside a suite already on its workers. A test that checks
+    parallel runs removes these variables on purpose."""
+    if not {"DOCTRINE_PINNED", "PYTEST_XDIST_WORKER"} & set(os.environ):
+        return contract
+    services = tuple(replace(service, test_workers=1) for service in contract.services)
+    return replace(contract, services=services)
+
+
 def read_toml(path: Path) -> dict[str, object]:
     with path.open("rb") as handle:
         return tomllib.load(handle)
@@ -50,7 +61,8 @@ class Project:
 
     @classmethod
     def load(cls, root: Path) -> "Project":
-        return cls(root=root, contract=parse_contract(read_toml(root / CONTRACT_FILE)))
+        contract = parse_contract(read_toml(root / CONTRACT_FILE))
+        return cls(root=root, contract=one_worker_inside_tests(contract))
 
     @property
     def rules(self) -> RuleTable:

@@ -42,7 +42,8 @@ A service's tests run on 4 worker processes at once (pytest-xdist), in the check
 `doctrine test` without paths; `doctrine test <paths>` runs them one at a time. A service sets
 its own number with `test_workers` in its `[[services]]` entry; 1 runs one test at a time. A test
 that can't share the PC with others (a window, a browser, a port) is marked `@pytest.mark.alone`:
-it runs after the parallel run, one at a time.
+it runs after the parallel run, one at a time. Every test process runs on one CPU core and sees one
+CPU, whatever its code starts (D33).
 
 They run only the tests whose code changed since they last ran (pytest-testmon keeps the record
 in `.testmondata`), so a check right after a green `doctrine test` runs almost none. doctrine also

@@ -1,0 +1,4 @@
+id = "128"
+title = "Each test process gets one CPU core, and a run inside the tests one worker"
+kind = "feature"
+scope = ["src/doctrine/adapters/tools/plugins/doctrine_cores.py", "src/doctrine/adapters/tools/subprocess_runner.py", "src/doctrine/adapters/storage/project_files.py", "docs/working-in-a-project.md", "docs/decisions.md"]

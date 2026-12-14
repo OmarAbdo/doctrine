@@ -22,6 +22,9 @@ SHARED = "def test_shared() -> None:\n    assert True\n"
 def test_the_alone_test_runs_after_the_others(
     project: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # This test checks parallel runs: it switches off the one worker a run inside the tests gets.
+    for name in ("DOCTRINE_PINNED", "PYTEST_XDIST_WORKER"):
+        monkeypatch.delenv(name, raising=False)
     runs: list[tuple[list[str], str]] = []
     real_run = SubprocessRunner.run
 

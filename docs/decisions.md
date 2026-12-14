@@ -375,3 +375,21 @@ decision here, keeping the old one struck through below it.
 - **Cost:** a command that reads a source file and writes elsewhere (`grep x src/a.py > out`) is
   judged as a write of it; a script run from a file (`python script.py`) isn't seen.
 - **Where:** `domain/safety/command_policy.py` (`written_sources`), `application/guard.py`.
+
+## D33. Each test process gets one CPU core; a run inside the tests gets one worker
+
+- **When, who:** 2026-12-14, Omar's design, after tests crashed on their time limits under load.
+- **What:** every process doctrine starts to run tests is pinned to one CPU core, and everything
+  it starts inherits the pin; `PYTHON_CPU_COUNT=1` makes code that sizes its pools by the CPU
+  count see one. A run on the PC takes the even logical cores and CI the odd ones. A doctrine run
+  started inside a test uses one worker; the two tests that check parallel runs switch that off.
+- **Why:** tests that check a sample project started 4 workers of their own inside a suite on 4
+  workers, with CI on the same PC: up to 20 processes on 8 threads, and tests past their limits.
+  Confining the environment fixes it for every test, a project's own parallel code included,
+  without anyone having to notice or mark anything; doctrine projects are built autonomously.
+- **Rejected:** a lower priority for CI (#103; it made CI's tests slower, so they tripped their
+  limits); raising the time limits 3 times (it hides the cause); a shared worker budget for the PC
+  (more machinery than the cores alone need).
+- **Cost:** a test that measures real speed-up from parallel code sees none.
+- **Where:** `adapters/tools/plugins/doctrine_cores.py`, `adapters/tools/subprocess_runner.py`
+  (`cores_for_tests`), `adapters/storage/project_files.py` (`one_worker_inside_tests`).

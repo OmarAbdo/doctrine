@@ -23,6 +23,8 @@ MODULES = {
 TIMEOUT_SECONDS = 900  # the other tools' cap; a test run is limited per test instead
 TEST_TOOLS = frozenset({"pytest", "coverage"})
 PLUGIN = "doctrine_test_limits"
+CORES_PLUGIN = "doctrine_cores"  # one CPU core per test process
+PINNED = "DOCTRINE_PINNED"  # set in a process doctrine_cores pinned, and in all it starts
 PLUGINS = Path(__file__).resolve().parent / "plugins"
 
 
@@ -45,6 +47,18 @@ class TimeLimits:
         )
 
 
+def cores_for_tests() -> dict[str, str]:
+    """The cores this run's test processes may use, one each (the doctrine_cores plugin): every
+    other logical core, so each worker has a physical core of its own on a CPU with two threads per
+    core. CI takes the odd ones and a run on the PC the even ones, so the two don't share. A run
+    started inside a test keeps the core it inherited."""
+    if PINNED in os.environ:
+        return {}
+    total = os.cpu_count() or 1
+    first = 1 if os.environ.get("CI") == "true" and total > 1 else 0
+    return {"DOCTRINE_CORES": ",".join(str(core) for core in range(first, total, 2))}
+
+
 class SubprocessRunner:
     """Runs tools in `root` with `import_roots` on the import path, on `python` (doctrine's own
     unless the project has an environment of its own), each test within its time limit."""
@@ -61,10 +75,12 @@ class SubprocessRunner:
 
     def environment(self) -> dict[str, str]:
         paths = [str(path) for path in self.import_roots]
-        limits = {} if self.limits is None else {"PYTEST_ADDOPTS": self.limits.pytest_options()}
+        limits = "" if self.limits is None else self.limits.pytest_options()
         return {
             **os.environ,
-            **limits,
+            **cores_for_tests(),
+            "PYTEST_ADDOPTS": f"{limits} -p {CORES_PLUGIN}".strip(),
+            "PYTHON_CPU_COUNT": "1",
             "PYTHONPATH": os.pathsep.join([*paths, str(PLUGINS)]),
             "MYPYPATH": os.pathsep.join(paths),
             "PYTHONIOENCODING": "utf-8",

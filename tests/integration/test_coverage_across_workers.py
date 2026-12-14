@@ -33,6 +33,9 @@ class Recording:
 def test_the_gate_runs_the_tests_on_workers_and_sees_what_they_ran(
     project: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # This test checks parallel runs: it switches off the one worker a run inside the tests gets.
+    for name in ("DOCTRINE_PINNED", "PYTEST_XDIST_WORKER"):
+        monkeypatch.delenv(name, raising=False)
     recorded: list[Recording] = []
     real = coverage_gate.runner_for
 
